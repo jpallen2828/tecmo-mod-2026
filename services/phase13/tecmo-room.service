@@ -1,0 +1,20 @@
+[Unit]
+Description=Tecmo private room relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tecmo
+Group=tecmo
+WorkingDirectory=/opt/tecmo
+ExecStart=/opt/tecmo/venv/bin/python -m services.phase13.server --host 0.0.0.0 --port 8765 --cert /etc/tecmo/tls/fullchain.pem --key /etc/tecmo/tls/privkey.pem
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

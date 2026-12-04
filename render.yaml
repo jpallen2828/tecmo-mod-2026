@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: tecmo-private-rooms
+    runtime: docker
+    plan: free
+    region: virginia
+    numInstances: 1
+    dockerfilePath: ./services/phase13/Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: 'off'

@@ -1,0 +1,23 @@
+# Phase 13.1: friend-code multiplayer and deployment preparation
+
+## Status
+
+The friend-code workflow, client integration, service adaptation, tests, and unconfigured private preview are implemented. There is no deployed public endpoint. Therefore the preview is not an online-ready release and must not be presented to the second player as ready for internet play. The prior Phase 13 executable remains available unchanged.
+
+Preview: `builds/phase13.1/private-preview-v3/dist/Tecmo Mod 2026.exe`; SHA-256 `11e24d074e0f9714ac8de608edf1150387ced62840d73838717d41eff3880359`; app version `1.3.0`; protocol `tecmo-online-v2`. It contains no default endpoint and will say the service is unavailable. The old saved address file is ignored. Its local packaged self-test uses an explicit loopback service in the test harness, not a production address.
+
+## Implementation
+
+The normal online menu offers host, join and back. Host creates a code on connection; guest enters a code; selection, personnel preview, readiness, compatibility and native synchronized startup reuse Phase 13. A code has 16 independent base-32 characters (80 bits), displayed as four groups. Input is case-insensitive and permits spaces and hyphens. Codes are temporary, generated using secrets, collision checked, and subject to rate limits. The changed protocol and compatibility identifiers reject Phase 13 clients. The existing 192-bit internal IPC token is unchanged.
+
+The client accepts only a bundled production WSS DNS address; it ignores legacy saved addresses. Connection retry is cancellable, limited to approximately 110 seconds plus the final connection timeout, and never ignores certificate errors. The free Render tier may take around a minute to wake; it can also restart, suspend on limits, or incur excess charges if billing is enabled. No keep-awake traffic is generated. TLS protects the client-to-service transport but the operator can see room metadata and relay traffic.
+
+The room service has a single-instance free Render blueprint, a Dockerfile copying only required service and protocol files, pinned `websockets==15.0.1`, `/health`, platform port binding, managed TLS proxy mode, SIGTERM shutdown, bounded rooms/connections/queues/messages and send timeout, private-room authorization, limits on create and join, per-address limits and room expiry. Native netplay sockets remain loopback only. Managed mode accepts the `CF-Connecting-IP` header only when the peer is private and the explicit Render environment is active; this relies on Render's documented Cloudflare edge overwriting that header and its free service's network isolation. It is not suitable for direct public exposure or another proxy without reevaluating that trust boundary. Global limits bound resource use but cannot guarantee availability under a distributed attack. Docker is not installed here, so the image itself has not been built or deployed.
+
+## Verification
+
+112 automated tests passed: actual room creation/join and private relay behavior; invalid, expired and full rooms; protocol and identity mismatch; connection limits and cleanup; normalized codes; retry, cancellation, certificate failures and managed-header handling. The local HTTP health endpoint returned 200. A packaged preview self-test from a separate Unicode-path temporary profile ran two custom MesenCE processes through an actual local room relay, verified both controllers, matching frames and ongoing synchronization. This is localhost, not internet proof. The graphical workflow and physical controllers were not executed because the project forbids GUI and desktop use. Phase 13 completed a full automated game, which was not repeated.
+
+## Remaining deployment and release
+
+The project has no configured Git remote, no matching Tecmo repository was found among the current account's repositories, and no authenticated Render or Railway deployment tool was found. No service, account, repository, paid plan, push or public deployment was created. Before deployment, James must identify or authorize creation of the private authoritative GitHub repository, authorize the reviewed source-only push, and connect/authorize a Render account. See `services/phase13/PHASE13_1_DEPLOY.md`. After deployment, verify the managed header and actual v2 room protocol over the platform WSS URL, run the two-client native synchronization check over that URL, then package the exact verified URL using `--phase131 --service-endpoint wss://... --revision <new-name>`. The packager itself checks WSS certificate validation and creates a v2 room before embedding the endpoint. Then run the final packaged test and James's two-computer acceptance. Never distribute the unconfigured preview as the finished internet build.

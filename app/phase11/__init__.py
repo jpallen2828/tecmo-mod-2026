@@ -1,0 +1,1 @@
+"""Tecmo Mod parent application."""

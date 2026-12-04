@@ -1,0 +1,861 @@
+diff --git a/Core/NES/NesPpu.cpp b/Core/NES/NesPpu.cpp
+index a738ef41..81ba08f7 100644
+--- a/Core/NES/NesPpu.cpp
++++ b/Core/NES/NesPpu.cpp
+@@ -1,3 +1,7 @@
++#include "Netplay/GameServer.h"
++#include "Netplay/GameClient.h"
++#include "Netplay/TecmoTestInput.h"
++#include "Shared/MemoryType.h"
+ #include "pch.h"
+ 
+ #include "Utilities/Serializer.h"
+@@ -1254,6 +1258,10 @@ template<class T> void NesPpu<T>::SendFrame()
+ 	void* frameData = ((T*)this)->OnBeforeSendFrame();
+ 
+ 	if(_console->IsVsMainConsole()) {
++		if(_emu->GetSettings()->CheckFlag(EmulationFlags::ConsoleMode) || _emu->GetGameServer()->Started() || _emu->GetGameClient()->Connected()) {
++			auto memory = _emu->GetMemory(MemoryType::NesInternalRam);
++			TecmoTestInput::Record(_emu->GetFrameCount(), (uint8_t*)memory.Memory, memory.Size);
++		}
+ 		_emu->GetNotificationManager()->SendNotification(ConsoleNotificationType::PpuFrameDone, _currentOutputBuffer);
+ 	}
+ 
+diff --git a/Core/Netplay/GameClient.cpp b/Core/Netplay/GameClient.cpp
+index 10b04d80..239044d0 100644
+--- a/Core/Netplay/GameClient.cpp
++++ b/Core/Netplay/GameClient.cpp
+@@ -23,6 +23,11 @@ bool GameClient::Connected()
+ 	return _connected;
+ }
+ 
++bool GameClient::IsSynchronized()
++{
++	return _connected && _connection && _connection->IsSynchronized();
++}
++
+ void GameClient::Connect(ClientConnectionData& connectionData)
+ {
+ 	Disconnect();
+diff --git a/Core/Netplay/GameClient.h b/Core/Netplay/GameClient.h
+index 9d0e2250..1cef9952 100644
+--- a/Core/Netplay/GameClient.h
++++ b/Core/Netplay/GameClient.h
+@@ -25,6 +25,7 @@ public:
+ 	virtual ~GameClient();
+ 
+ 	bool Connected();
++	bool IsSynchronized();
+ 	void Connect(ClientConnectionData& connectionData);
+ 	void Disconnect();
+ 
+diff --git a/Core/Netplay/GameClientConnection.cpp b/Core/Netplay/GameClientConnection.cpp
+index 81d614ce..93d9e3d4 100644
+--- a/Core/Netplay/GameClientConnection.cpp
++++ b/Core/Netplay/GameClientConnection.cpp
+@@ -1,5 +1,6 @@
+ #include "pch.h"
+ #include "Netplay/GameClientConnection.h"
++#include "Netplay/TecmoTestInput.h"
+ #include "Netplay/HandShakeMessage.h"
+ #include "Netplay/InputDataMessage.h"
+ #include "Netplay/MovieDataMessage.h"
+@@ -14,6 +15,7 @@
+ #include "Shared/BaseControlManager.h"
+ #include "Shared/Emulator.h"
+ #include "Shared/EmuSettings.h"
++#include "Shared/MemoryType.h"
+ #include "Shared/NotificationManager.h"
+ #include "Shared/RomFinder.h"
+ 
+@@ -86,6 +88,14 @@ void GameClientConnection::ProcessMessage(NetMessage* message)
+ 				auto lock = _emu->AcquireLock();
+ 				ClearInputData();
+ 				((SaveStateMessage*)message)->LoadState(_emu);
++				if(_emu->GetSettings()->CheckFlag(EmulationFlags::ConsoleMode)) {
++					auto memory = _emu->GetMemory(MemoryType::NesInternalRam);
++					if(memory.Memory && memory.Size == 2048) {
++						uint64_t hash = 14695981039346656037ull;
++						for(uint32_t i=0; i<memory.Size; i++) { hash ^= ((uint8_t*)memory.Memory)[i]; hash *= 1099511628211ull; }
++						TecmoTestInput::SyncFrame.store(_emu->GetFrameCount()); TecmoTestInput::SyncHash.store(hash);
++					}
++				}
+ 				_enableControllers = true;
+ 				InitControlDevice();
+ 			}
+@@ -93,6 +103,7 @@ void GameClientConnection::ProcessMessage(NetMessage* message)
+ 
+ 		case MessageType::MovieData:
+ 			if(_gameLoaded) {
++				if(((MovieDataMessage*)message)->GetPortNumber() >= BaseControlDevice::PortCount || ((MovieDataMessage*)message)->GetInputState().State.size() > 256) { Disconnect(); return; }
+ 				PushControllerState(((MovieDataMessage*)message)->GetPortNumber(), ((MovieDataMessage*)message)->GetInputState());
+ 			}
+ 			break;
+@@ -249,6 +260,8 @@ void GameClientConnection::SendInput()
+ 			inputState = _controlDevice->GetRawState();
+ 		}
+ 
++		int injected = TecmoTestInput::Guest.load();
++		if(injected >= 0 && _emu->GetSettings()->CheckFlag(EmulationFlags::ConsoleMode)) { inputState.State = { (uint8_t)injected }; }
+ 		if(_lastInputSent != inputState) {
+ 			InputDataMessage message(inputState);
+ 			SendNetMessage(message);
+diff --git a/Core/Netplay/GameClientConnection.h b/Core/Netplay/GameClientConnection.h
+index 3cbbff2f..5b406b46 100644
+--- a/Core/Netplay/GameClientConnection.h
++++ b/Core/Netplay/GameClientConnection.h
+@@ -50,6 +50,7 @@ public:
+ 	virtual ~GameClientConnection();
+ 
+ 	void Shutdown();
++	bool IsSynchronized() const { return _enableControllers.load() && !_shutdown.load(); }
+ 
+ 	void ProcessNotification(ConsoleNotificationType type, void* parameter) override;
+ 
+diff --git a/Core/Netplay/GameConnection.cpp b/Core/Netplay/GameConnection.cpp
+index 819b043a..11bdf0dd 100644
+--- a/Core/Netplay/GameConnection.cpp
++++ b/Core/Netplay/GameConnection.cpp
+@@ -33,9 +33,9 @@ void GameConnection::ReadSocket()
+ 
+ bool GameConnection::ExtractMessage(void* buffer, uint32_t& messageLength)
+ {
+-	messageLength = _readBuffer[0] | (_readBuffer[1] << 8) | (_readBuffer[2] << 16) | (_readBuffer[3] << 24);
++	messageLength = (uint32_t)_readBuffer[0] | ((uint32_t)_readBuffer[1] << 8) | ((uint32_t)_readBuffer[2] << 16) | ((uint32_t)_readBuffer[3] << 24);
+ 
+-	if(messageLength > GameConnection::MaxMsgLength) {
++	if(messageLength == 0 || messageLength > GameConnection::MaxMsgLength - sizeof(messageLength)) {
+ 		MessageManager::Log("[Netplay] Invalid data received, closing connection.");
+ 		Disconnect();
+ 		return false;
+@@ -100,7 +100,7 @@ void GameConnection::ProcessMessages()
+ 
+ 	while((message = ReadMessage()) != nullptr) {
+ 		//Loop until all messages have been processed
+-		message->Initialize();
++		if(!message->Initialize()) { delete message; Disconnect(); break; }
+ 		ProcessMessage(message);
+ 		delete message;
+ 	}
+diff --git a/Core/Netplay/GameServer.cpp b/Core/Netplay/GameServer.cpp
+index d93aebd4..5e55f17a 100644
+--- a/Core/Netplay/GameServer.cpp
++++ b/Core/Netplay/GameServer.cpp
+@@ -1,5 +1,7 @@
+ #include "pch.h"
+ #include "Netplay/GameServer.h"
++#include "Netplay/TecmoTestInput.h"
++#include "Shared/EmuSettings.h"
+ #include "Netplay/GameServerConnection.h"
+ #include "Netplay/PlayerListMessage.h"
+ #include "Shared/Emulator.h"
+@@ -57,6 +59,10 @@ void GameServer::UpdateConnections()
+ bool GameServer::SetInput(BaseControlDevice* device)
+ {
+ 	uint8_t port = device->GetPort();
++	int injected = TecmoTestInput::Host.load();
++	if(port == 0 && injected >= 0 && _emu->GetSettings()->CheckFlag(EmulationFlags::ConsoleMode)) {
++		ControlDeviceState state; state.State.push_back((uint8_t)injected); device->SetRawState(state); TecmoTestInput::HostApplied.store(injected); return true;
++	}
+ 	IControllerHub* hub = dynamic_cast<IControllerHub*>(device);
+ 	if(hub) {
+ 		for(int i = 0, len = hub->GetHubPortCount(); i < len; i++) {
+@@ -75,7 +81,9 @@ bool GameServer::SetInput(BaseControlDevice* device)
+ 		GameServerConnection* connection = GetNetPlayDevice(controller);
+ 		if(connection) {
+ 			//Device is controlled by a client
+-			device->SetRawState(connection->GetState());
++			ControlDeviceState state = connection->GetState();
++			device->SetRawState(state);
++			if(port == 1 && _emu->GetSettings()->CheckFlag(EmulationFlags::ConsoleMode)) TecmoTestInput::GuestApplied.store(state.State.empty() ? 0 : state.State[0]);
+ 			return true;
+ 		}
+ 	}
+@@ -111,8 +119,10 @@ void GameServer::ProcessNotification(ConsoleNotificationType type, void* paramet
+ void GameServer::Exec()
+ {
+ 	_listener.reset(new Socket());
+-	_listener->Bind(_port);
++	_listener->Bind(_port, true);
++	if(_listener->ConnectionError()) { return; }
+ 	_listener->Listen(10);
++	if(_listener->ConnectionError()) { return; }
+ 	_stop = false;
+ 	_initialized = true;
+ 	MessageManager::DisplayMessage("NetPlay", "ServerStarted", std::to_string(_port));
+diff --git a/Core/Netplay/GameServerConnection.cpp b/Core/Netplay/GameServerConnection.cpp
+index 5cf8c30d..b0603f5c 100644
+--- a/Core/Netplay/GameServerConnection.cpp
++++ b/Core/Netplay/GameServerConnection.cpp
+@@ -14,6 +14,8 @@
+ #include "Shared/MessageManager.h"
+ #include "Shared/Emulator.h"
+ #include "Shared/EmuSettings.h"
++#include "Shared/BaseControlManager.h"
++#include "Shared/ControllerHub.h"
+ 
+ GameServerConnection::GameServerConnection(GameServer* gameServer, Emulator* emu, unique_ptr<Socket> socket, string serverPassword) : GameConnection(emu, std::move(socket))
+ {
+@@ -96,7 +98,9 @@ void GameServerConnection::ProcessHandshakeResponse(HandShakeMessage* message)
+ 		if(message->CheckPassword(_serverPassword, _connectionHash)) {
+ 			auto lock = _emu->AcquireLock();
+ 
+-			_controllerPort = message->IsSpectator() ? NetplayControllerInfo { GameConnection::SpectatorPort, 0 } : _server->GetFirstFreeControllerPort();
++			if(message->IsSpectator()) { SendForceDisconnectMessage("Spectators are not supported"); return; }
++			_controllerPort = _server->GetFirstFreeControllerPort();
++			if(_controllerPort.Port != 1 || _controllerPort.SubPort != 0) { SendForceDisconnectMessage("Guest controller is unavailable"); return; }
+ 
+ 			MessageManager::DisplayMessage("NetPlay", "Player connected.");
+ 
+@@ -128,6 +132,7 @@ void GameServerConnection::ProcessMessage(NetMessage* message)
+ 				SendForceDisconnectMessage("Handshake has not been completed - invalid packet");
+ 				return;
+ 			}
++			if(((InputDataMessage*)message)->GetInputState().State.size() > 1) { SendForceDisconnectMessage("Invalid controller state"); return; }
+ 			PushState(((InputDataMessage*)message)->GetInputState());
+ 			break;
+ 
+@@ -154,12 +159,17 @@ void GameServerConnection::ProcessPendingEvents()
+ 
+ void GameServerConnection::SelectControllerPort(NetplayControllerInfo controller)
+ {
++	if(controller.Port != 1 || controller.SubPort != 0) { SendForceDisconnectMessage("Invalid controller assignment"); return; }
+ 	auto lock = _emu->AcquireLock();
+ 	if(controller.Port == GameConnection::SpectatorPort) {
+ 		//Client wants to be a spectator, make sure we are not using any controller
+ 		_server->UnregisterNetPlayDevice(this);
+ 		_controllerPort = controller;
+ 	} else {
++		if(controller.Port >= BaseControlDevice::PortCount || controller.SubPort >= IControllerHub::MaxSubPorts) {
++			SendForceDisconnectMessage("Invalid controller port");
++			return;
++		}
+ 		GameServerConnection* netPlayDevice = _server->GetNetPlayDevice(controller);
+ 		if(netPlayDevice == this) {
+ 			//Nothing to do, we're already this player
+diff --git a/Core/Netplay/NetMessage.h b/Core/Netplay/NetMessage.h
+index da0402a0..8a3d691b 100644
+--- a/Core/Netplay/NetMessage.h
++++ b/Core/Netplay/NetMessage.h
+@@ -27,12 +27,12 @@ public:
+ 	{
+ 	}
+ 
+-	void Initialize()
++	bool Initialize()
+ 	{
+ 		Serializer s(SaveStateManager::FileFormatVersion, false);
+-		if(s.LoadFrom(_receivedData)) {
+-			Serialize(s);
+-		}
++		if(!s.LoadFrom(_receivedData)) return false;
++		Serialize(s);
++		return !s.HasError();
+ 	}
+ 
+ 	MessageType GetType()
+diff --git a/Core/Netplay/TecmoTestInput.h b/Core/Netplay/TecmoTestInput.h
+new file mode 100644
+index 00000000..5488885c
+--- /dev/null
++++ b/Core/Netplay/TecmoTestInput.h
+@@ -0,0 +1,27 @@
++#pragma once
++#include <atomic>
++#include <cstdint>
++#include <array>
++#include <mutex>
++// Console-mode synthetic inputs are available only to the local test harness.
++namespace TecmoTestInput {
++ inline std::atomic<int> Host{-1};
++ inline std::atomic<int> Guest{-1};
++ inline std::atomic<int> HostApplied{-1};
++ inline std::atomic<int> GuestApplied{-1};
++ inline std::atomic<uint32_t> SyncFrame{0};
++ inline std::atomic<uint64_t> SyncHash{0};
++ struct Sample { uint32_t frame=0; uint64_t hash=0; };
++ inline std::array<Sample,4096> History{};
++ inline std::mutex HistoryLock;
++ inline void Record(uint32_t frame, const uint8_t* memory, uint32_t size) {
++  if(!memory || size != 2048) return;
++  uint64_t hash=14695981039346656037ull;
++  for(uint32_t i=0;i<size;i++) { hash ^= memory[i]; hash *= 1099511628211ull; }
++  std::lock_guard<std::mutex> guard(HistoryLock); History[frame % History.size()] = {frame,hash};
++ }
++ inline bool Get(uint32_t frame,uint64_t& hash) {
++  std::lock_guard<std::mutex> guard(HistoryLock); const auto& sample=History[frame % History.size()];
++  if(sample.frame!=frame || sample.hash==0) return false; hash=sample.hash; return true;
++ }
++}
+diff --git a/Core/Shared/Emulator.cpp b/Core/Shared/Emulator.cpp
+index 8c5b04ce..8c022333 100644
+--- a/Core/Shared/Emulator.cpp
++++ b/Core/Shared/Emulator.cpp
+@@ -1090,6 +1090,7 @@ void Emulator::ResetDebugger(bool startDebugger)
+ 
+ void Emulator::InitDebugger()
+ {
++	if(_gameServer->Started() || _gameClient->Connected()) return;
+ 	if(!_debugger) {
+ 		//Lock to make sure we don't try to start debuggers in 2 separate threads at once
+ 		auto lock = _debuggerLock.AcquireSafe();
+diff --git a/Core/Shared/ShortcutKeyHandler.cpp b/Core/Shared/ShortcutKeyHandler.cpp
+index 5f3e193f..9e4130cb 100644
+--- a/Core/Shared/ShortcutKeyHandler.cpp
++++ b/Core/Shared/ShortcutKeyHandler.cpp
+@@ -13,6 +13,7 @@
+ #include "Shared/Interfaces/IBarcodeReader.h"
+ #include "Shared/Interfaces/ITapeRecorder.h"
+ #include "Netplay/GameClient.h"
++#include "Netplay/GameServer.h"
+ 
+ ShortcutKeyHandler::ShortcutKeyHandler(Emulator* emu)
+ {
+@@ -122,7 +123,7 @@ void ShortcutKeyHandler::ProcessRunSingleFrame()
+ bool ShortcutKeyHandler::IsShortcutAllowed(EmulatorShortcut shortcut, uint32_t shortcutParam)
+ {
+ 	bool isRunning = _emu->IsRunning();
+-	bool isNetplayClient = _emu->GetGameClient()->Connected();
++	bool isNetplayClient = _emu->GetGameClient()->Connected() || _emu->GetGameServer()->Started();
+ 	bool isMoviePlaying = _emu->GetMovieManager()->Playing();
+ 	bool isMovieRecording = _emu->GetMovieManager()->Recording();
+ 	bool isMovieActive = isMoviePlaying || isMovieRecording;
+@@ -134,6 +135,9 @@ bool ShortcutKeyHandler::IsShortcutAllowed(EmulatorShortcut shortcut, uint32_t s
+ 		case EmulatorShortcut::RewindOneMin:
+ 			return isRunning && !isNetplayClient && !isMovieRecording;
+ 
++		case EmulatorShortcut::FastForward:
++		case EmulatorShortcut::ToggleFastForward:
++		case EmulatorShortcut::RunSingleFrame:
+ 		case EmulatorShortcut::IncreaseSpeed:
+ 		case EmulatorShortcut::DecreaseSpeed:
+ 		case EmulatorShortcut::MaxSpeed:
+diff --git a/InteropDLL/ConfigApiWrapper.cpp b/InteropDLL/ConfigApiWrapper.cpp
+index 209e5b5c..836a987a 100644
+--- a/InteropDLL/ConfigApiWrapper.cpp
++++ b/InteropDLL/ConfigApiWrapper.cpp
+@@ -5,6 +5,8 @@
+ #include "Core/Shared/BaseControlDevice.h"
+ #include "Core/Shared/EmuSettings.h"
+ #include "Core/Shared/SettingTypes.h"
++#include "Core/Netplay/GameServer.h"
++#include "Core/Netplay/GameClient.h"
+ #include "Utilities/StringUtilities.h"
+ 
+ extern unique_ptr<Emulator> _emu;
+@@ -29,6 +31,7 @@ extern "C"
+ 
+ 	DllExport void __stdcall SetEmulationConfig(EmulationConfig config)
+ 	{
++		if(_emu->GetGameServer()->Started() || _emu->GetGameClient()->Connected()) return;
+ 		_emu->GetSettings()->SetEmulationConfig(config);
+ 	}
+ 
+@@ -49,6 +52,7 @@ extern "C"
+ 
+ 	DllExport void __stdcall SetNesConfig(NesConfig config)
+ 	{
++		if(_emu->GetGameServer()->Started() || _emu->GetGameClient()->Connected()) return;
+ 		_emu->GetSettings()->SetNesConfig(config);
+ 	}
+ 
+@@ -74,6 +78,7 @@ extern "C"
+ 
+ 	DllExport void __stdcall SetGameConfig(GameConfig config)
+ 	{
++		if(_emu->GetGameServer()->Started() || _emu->GetGameClient()->Connected()) return;
+ 		_emu->GetSettings()->SetGameConfig(config);
+ 	}
+ 
+diff --git a/InteropDLL/EmuApiWrapper.cpp b/InteropDLL/EmuApiWrapper.cpp
+index 1417fc6a..bbf0a823 100644
+--- a/InteropDLL/EmuApiWrapper.cpp
++++ b/InteropDLL/EmuApiWrapper.cpp
+@@ -142,6 +142,7 @@ extern "C"
+ 
+ 	DllExport bool __stdcall LoadRom(char* filename, char* patchFile)
+ 	{
++		if(_emu->GetGameServer()->Started() || _emu->GetGameClient()->Connected()) return false;
+ 		_emu->GetGameClient()->Disconnect();
+ 		return _emu->LoadRom((VirtualFile)filename, patchFile ? (VirtualFile)patchFile : VirtualFile());
+ 	}
+@@ -297,11 +298,13 @@ extern "C"
+ 
+ 	DllExport void __stdcall ClearCheats()
+ 	{
++		if(_emu->GetGameServer()->Started() || _emu->GetGameClient()->Connected()) return;
+ 		_emu->GetCheatManager()->ClearCheats();
+ 	}
+ 
+ 	DllExport void __stdcall SetCheats(CheatCode codes[], uint32_t length)
+ 	{
++		if(_emu->GetGameServer()->Started() || _emu->GetGameClient()->Connected()) return;
+ 		_emu->GetCheatManager()->SetCheats(codes, length);
+ 	}
+ 
+@@ -347,6 +350,7 @@ extern "C"
+ 
+ 	DllExport void __stdcall LoadState(uint32_t stateIndex)
+ 	{
++		if(_emu->GetGameServer()->Started() || _emu->GetGameClient()->Connected()) return;
+ 		_emu->GetSaveStateManager()->LoadState(stateIndex);
+ 	}
+ 	DllExport void __stdcall SaveStateFile(char* filepath)
+@@ -356,11 +360,13 @@ extern "C"
+ 
+ 	DllExport void __stdcall LoadStateFile(char* filepath)
+ 	{
++		if(_emu->GetGameServer()->Started() || _emu->GetGameClient()->Connected()) return;
+ 		_emu->GetSaveStateManager()->LoadState(filepath);
+ 	}
+ 
+ 	DllExport void __stdcall LoadRecentGame(char* filepath, bool resetGame)
+ 	{
++		if(_emu->GetGameServer()->Started() || _emu->GetGameClient()->Connected()) return;
+ 		_emu->GetSaveStateManager()->LoadRecentGame(filepath, resetGame);
+ 	}
+ 
+diff --git a/InteropDLL/NetplayApiWrapper.cpp b/InteropDLL/NetplayApiWrapper.cpp
+index c33efa05..5bb4cf2f 100644
+--- a/InteropDLL/NetplayApiWrapper.cpp
++++ b/InteropDLL/NetplayApiWrapper.cpp
+@@ -4,6 +4,8 @@
+ #include "Core/Netplay/ClientConnectionData.h"
+ #include "Core/Netplay/GameServer.h"
+ #include "Core/Netplay/GameClient.h"
++#include "Core/Netplay/TecmoTestInput.h"
++#include "Core/Shared/MemoryType.h"
+ 
+ extern unique_ptr<Emulator> _emu;
+ 
+@@ -30,6 +32,61 @@ extern "C"
+ 		_emu->GetGameClient()->Connect(connectionData);
+ 	}
+ 
++	DllExport bool __stdcall TecmoNetplayMatchValid(uint8_t team1, uint8_t team2)
++	{
++		if(!_emu->GetGameServer()->Started()) return false;
++		auto lock = _emu->AcquireLock(false);
++		auto memory = _emu->GetMemory(MemoryType::NesInternalRam);
++		return memory.Memory && memory.Size == 2048 && (((uint8_t*)memory.Memory)[0x02] != 0x30 || (((uint8_t*)memory.Memory)[0xaa] == team1 && ((uint8_t*)memory.Memory)[0xab] == team2));
++	}
++
++	DllExport bool __stdcall TecmoNetplayTestInput(uint8_t value)
++	{
++		if(!_emu->GetSettings()->CheckFlag(EmulationFlags::ConsoleMode)) return false;
++		if(_emu->GetGameServer()->Started()) TecmoTestInput::Host.store(value);
++		else if(_emu->GetGameClient()->Connected()) TecmoTestInput::Guest.store(value);
++		else return false;
++		return true;
++	}
++
++	DllExport bool __stdcall TecmoNetplayTestSnapshot(uint32_t* frame, uint64_t* hash)
++	{
++		if(!_emu->GetSettings()->CheckFlag(EmulationFlags::ConsoleMode) || !frame || !hash) return false;
++		if(_emu->GetGameClient()->Connected()) { *frame = TecmoTestInput::SyncFrame.load(); *hash = TecmoTestInput::SyncHash.load(); return *hash != 0; }
++		auto lock = _emu->AcquireLock(false);
++		auto memory = _emu->GetMemory(MemoryType::NesInternalRam);
++		if(!memory.Memory || memory.Size != 2048) return false;
++		*frame = _emu->GetFrameCount(); *hash = 14695981039346656037ull;
++		for(uint32_t i=0; i<memory.Size; i++) { *hash ^= ((uint8_t*)memory.Memory)[i]; *hash *= 1099511628211ull; }
++		return true;
++	}
++
++	DllExport bool __stdcall TecmoNetplayTestDesynchronize()
++	{
++		if(!_emu->GetSettings()->CheckFlag(EmulationFlags::ConsoleMode) || !_emu->GetGameClient()->Connected()) return false;
++		auto lock = _emu->AcquireLock(false);
++		auto memory = _emu->GetMemory(MemoryType::NesInternalRam);
++		if(!memory.Memory || memory.Size != 2048) return false;
++		((uint8_t*)memory.Memory)[0x7ff] ^= 0x80;
++		return true;
++	}
++
++	DllExport bool __stdcall TecmoNetplayTestFrameHash(uint32_t frame, uint64_t* hash)
++	{
++		return (_emu->GetSettings()->CheckFlag(EmulationFlags::ConsoleMode) || _emu->GetGameServer()->Started() || _emu->GetGameClient()->Connected()) && hash && TecmoTestInput::Get(frame, *hash);
++	}
++
++	DllExport bool __stdcall TecmoNetplayTestAppliedInputs(int32_t* host, int32_t* guest)
++	{
++		if(!_emu->GetSettings()->CheckFlag(EmulationFlags::ConsoleMode) || !host || !guest) return false;
++		*host = TecmoTestInput::HostApplied.load(); *guest = TecmoTestInput::GuestApplied.load(); return true;
++	}
++
++	DllExport bool __stdcall TecmoNetplayIsSynchronized()
++	{
++		return _emu->GetGameClient()->IsSynchronized();
++	}
++
+ 	DllExport void __stdcall Disconnect()
+ 	{
+ 		_emu->GetGameClient()->Disconnect();
+diff --git a/UI/UI.csproj b/UI/UI.csproj
+index 515184d1..86e87332 100644
+--- a/UI/UI.csproj
++++ b/UI/UI.csproj
+@@ -657,7 +657,7 @@
+     </AvaloniaXaml>
+   </ItemGroup>
+ 
+-  <Target Name="PreBuildWindows" BeforeTargets="PreBuildEvent" Condition="'$(RuntimeIdentifier)'=='win-x64'">
++  <Target Name="PreBuildWindows" BeforeTargets="PreBuildEvent" Condition="false">
+     <Exec Command="cd $(OutDir)&#xD;&#xA;rd Dependencies /s /q&#xD;&#xA;md Dependencies&#xD;&#xA;xcopy /s $(ProjectDir)Dependencies\* Dependencies&#xD;&#xA;copy libHarfBuzzSharp.dll Dependencies&#xD;&#xA;copy libSkiaSharp.dll Dependencies&#xD;&#xA;copy MesenCore.dll Dependencies&#xD;&#xA;cd Dependencies&#xD;&#xA;del ..\Dependencies.zip&#xD;&#xA;powershell Compress-Archive -Path * -DestinationPath '..\Dependencies.zip' -Force&#xD;&#xA;copy ..\Dependencies.zip $(ProjectDir)" />
+   </Target>
+ 
+diff --git a/UI/Utilities/CommandLineHelper.cs b/UI/Utilities/CommandLineHelper.cs
+index e3e2e853..82339f1d 100644
+--- a/UI/Utilities/CommandLineHelper.cs
++++ b/UI/Utilities/CommandLineHelper.cs
+@@ -29,6 +29,7 @@ public class CommandLineHelper
+ 	public bool LoadLastSessionRequested { get; private set; }
+ 	public string? MovieToRecord { get; private set; } = null;
+ 	public int TestRunnerTimeout { get; private set; } = 100;
++	public string? TecmoSessionPath { get; private set; }
+ 	public List<string> LuaScriptsToLoad { get; private set; } = new();
+ 	public List<string> FilesToLoad { get; private set; } = new();
+ 
+@@ -42,6 +43,7 @@ public class CommandLineHelper
+ 	private void ProcessCommandLineArgs(string[] args, bool forStartup)
+ 	{
+ 		foreach(string arg in args) {
++			if(arg.StartsWith("--tecmo-session=", StringComparison.OrdinalIgnoreCase)) { TecmoSessionPath = arg.Substring(16); continue; }
+ 			string absPath;
+ 			if(Path.IsPathRooted(arg)) {
+ 				absPath = arg;
+@@ -147,6 +149,8 @@ public class CommandLineHelper
+ 			wnd.BringToFront();
+ 		}
+ 
++		TecmoNetplayBridge.Start(TecmoSessionPath);
++
+ 		if(MovieToRecord != null) {
+ 			if(RecordApi.MovieRecording()) {
+ 				RecordApi.MovieStop();
+diff --git a/UI/Utilities/TecmoNetplayBridge.cs b/UI/Utilities/TecmoNetplayBridge.cs
+new file mode 100644
+index 00000000..46194ad9
+--- /dev/null
++++ b/UI/Utilities/TecmoNetplayBridge.cs
+@@ -0,0 +1,156 @@
++using System;
++using System.IO;
++using System.Linq;
++using System.Net;
++using System.Net.Sockets;
++using System.Runtime.InteropServices;
++using System.Text;
++using System.Text.RegularExpressions;
++using System.Threading;
++using System.Threading.Tasks;
++using Mesen.Interop;
++
++namespace Mesen.Utilities;
++
++// Local parent bridge. The only accepted commands are GO and QUIT; this code
++// never accepts remote paths, Lua, patches or executable content.
++internal static class TecmoNetplayBridge
++{
++    [DllImport(EmuApi.DllName)][return: MarshalAs(UnmanagedType.I1)]
++    private static extern bool TecmoNetplayIsSynchronized();
++
++    [DllImport(EmuApi.DllName)][return: MarshalAs(UnmanagedType.I1)]
++    private static extern bool TecmoNetplayTestInput(byte value);
++    [DllImport(EmuApi.DllName)][return: MarshalAs(UnmanagedType.I1)]
++    private static extern bool TecmoNetplayTestSnapshot(out uint frame, out ulong hash);
++
++    [DllImport(EmuApi.DllName)][return: MarshalAs(UnmanagedType.I1)]
++    private static extern bool TecmoNetplayTestFrameHash(uint frame, out ulong hash);
++    [DllImport(EmuApi.DllName)][return: MarshalAs(UnmanagedType.I1)]
++    private static extern bool TecmoNetplayTestAppliedInputs(out int host, out int guest);
++
++    [DllImport(EmuApi.DllName)][return: MarshalAs(UnmanagedType.I1)]
++    private static extern bool TecmoNetplayTestDesynchronize();
++
++    [DllImport(EmuApi.DllName)][return: MarshalAs(UnmanagedType.I1)]
++    private static extern bool TecmoNetplayMatchValid(byte team1, byte team2);
++
++    private static bool TestCommand(string? command, StreamWriter writer, bool test)
++    {
++        if(command == null) return false;
++        if(command.StartsWith("LATENCY ", StringComparison.Ordinal) && int.TryParse(command.Substring(8), out int latency) && latency >= 0 && latency <= 60000) {
++            EmuApi.DisplayMessage("Online", "Opponent round-trip: " + latency + " ms"); writer.WriteLine("LATENCY_OK"); return true;
++        }
++        if(command == "CURRENT") { writer.WriteLine("CURRENT " + EmuApi.GetTimingInfo(CpuType.Nes).FrameCount); return true; }
++        if(command.StartsWith("FRAME ", StringComparison.Ordinal) && uint.TryParse(command.Substring(6), out uint wanted)) {
++            writer.WriteLine(TecmoNetplayTestFrameHash(wanted, out ulong frameHash) ? "FRAME " + wanted + " " + frameHash : "FRAME_MISSING"); return true;
++        }
++        if(!test) return false;
++        if(command == "DESYNC") { if(!TecmoNetplayTestDesynchronize()) throw new IOException("Test desync failed"); writer.WriteLine("DESYNC_OK"); return true; }
++        if(command == "SCREEN") { EmuApi.TakeScreenshot(); writer.WriteLine("SCREEN_OK"); return true; }
++        if(command == "APPLIED") {
++            if(!TecmoNetplayTestAppliedInputs(out int host, out int guest)) throw new IOException("Input observation failed");
++            writer.WriteLine("APPLIED " + host + " " + guest); return true;
++        }
++        if(command == "SNAP") {
++            if(!TecmoNetplayTestSnapshot(out uint frame, out ulong hash)) throw new IOException("Snapshot failed");
++            writer.WriteLine("SNAP " + frame + " " + hash); return true;
++        }
++        if(command.StartsWith("INPUT ", StringComparison.Ordinal) && byte.TryParse(command.Substring(6), out byte value)) {
++            if(!TecmoNetplayTestInput(value)) throw new IOException("Test input failed");
++            writer.WriteLine("INPUT_OK"); return true;
++        }
++        return false;
++    }
++
++    internal static void Start(string? path, bool test = false)
++    {
++        if(path == null) return;
++        Task.Run(() => Run(path, test));
++    }
++
++    private static void Run(string path, bool test)
++    {
++        TcpClient? ipc = null;
++        StreamWriter? statusWriter = null;
++        string role = "";
++        try {
++            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
++            if(lines.Length != 7 || (lines[0] != "host" && lines[0] != "guest") ||
++                !int.TryParse(lines[1], out int ipcPort) || ipcPort < 1 || ipcPort > 65535 ||
++                !Regex.IsMatch(lines[2], "^[A-Za-z0-9_-]{32}$") ||
++                !ushort.TryParse(lines[3], out ushort netPort) || netPort == 0 ||
++                !Regex.IsMatch(lines[4], "^[a-f0-9]{64}$") ||
++                !byte.TryParse(lines[5], out byte team1) || team1 > 11 ||
++                !byte.TryParse(lines[6], out byte team2) || team2 > 11 || team1 == team2) {
++                throw new InvalidDataException("Invalid local session configuration");
++            }
++            role = lines[0];
++            ipc = new TcpClient(); ipc.Connect(IPAddress.Loopback, ipcPort);
++            NetworkStream stream = ipc.GetStream();
++            StreamReader reader = new(stream, Encoding.UTF8, false, 1024, true);
++            StreamWriter writer = new(stream, new UTF8Encoding(false), 1024, true) { AutoFlush = true, NewLine = "\n" };
++            statusWriter = writer;
++            writer.WriteLine("AUTH " + lines[2]);
++            if(reader.ReadLine() != "OK") throw new InvalidDataException("Local parent authentication failed");
++            if(role == "host") {
++                DateTime deadline = DateTime.UtcNow.AddSeconds(45);
++                while(DateTime.UtcNow < deadline && EmuApi.IsRunning() && EmuApi.GetTimingInfo(CpuType.Nes).FrameCount < 900) Thread.Sleep(10);
++                if(!EmuApi.IsRunning() || EmuApi.GetTimingInfo(CpuType.Nes).FrameCount < 900 ||
++                    DebugApi.GetMemoryValue(MemoryType.NesMemory, 0xaa) != team1 ||
++                    DebugApi.GetMemoryValue(MemoryType.NesMemory, 0xab) != team2 ||
++                    DebugApi.GetMemoryValue(MemoryType.NesMemory, 0x02) != 0x30) {
++                    throw new InvalidDataException("Host matchup did not reach the expected boundary");
++                }
++                DebugApi.ReleaseDebugger();
++                EmuApi.Pause();
++                NetplayApi.StartServer(netPort, lines[4]);
++                deadline = DateTime.UtcNow.AddSeconds(10);
++                while(!NetplayApi.IsServerRunning() && DateTime.UtcNow < deadline) Thread.Sleep(10);
++                if(!NetplayApi.IsServerRunning()) throw new IOException("Local netplay server failed to start");
++                NetplayApi.NetPlaySelectController(new NetplayControllerInfo { Port = 0, SubPort = 0 });
++                writer.WriteLine("HOST_READY");
++                string? initialCommand;
++                do { initialCommand = reader.ReadLine(); } while(TestCommand(initialCommand, writer, test));
++                if(initialCommand != "GO") throw new IOException("Match cancelled before start");
++                if(!NetplayApi.NetPlayGetControllerList().Any(c => c.Port.Port == 1 && c.Port.SubPort == 0 && c.InUse))
++                    throw new InvalidDataException("Guest controller is not assigned");
++                EmuApi.Resume(); writer.WriteLine("PLAYING");
++            } else {
++                DebugApi.ReleaseDebugger();
++                NetplayApi.Connect("127.0.0.1", netPort, lines[4], false);
++                writer.WriteLine("GUEST_TCP_" + (NetplayApi.IsConnected() ? "CONNECTED" : "FAILED"));
++                DateTime deadline = DateTime.UtcNow.AddSeconds(30);
++                while(DateTime.UtcNow < deadline && NetplayApi.IsConnected() && !TecmoNetplayIsSynchronized()) Thread.Sleep(10);
++                NetplayControllerInfo controller = NetplayApi.NetPlayGetControllerPort();
++                if(!NetplayApi.IsConnected() || !TecmoNetplayIsSynchronized() || controller.Port != 1 || controller.SubPort != 0)
++                    throw new IOException("Guest sync failed: connected=" + NetplayApi.IsConnected() + ", synchronized=" + TecmoNetplayIsSynchronized() + ", port=" + controller.Port + ", subport=" + controller.SubPort);
++                writer.WriteLine("GUEST_READY");
++            }
++            // Parent closure, QUIT, or native disconnect always ends the session.
++            DateTime nextValidation = DateTime.UtcNow;
++            while(EmuApi.IsRunning() && (role == "host" ? NetplayApi.IsServerRunning() : NetplayApi.IsConnected())) {
++                if(role == "host" && DateTime.UtcNow >= nextValidation) {
++                    nextValidation = DateTime.UtcNow.AddMilliseconds(500);
++                    if(!TecmoNetplayMatchValid(team1,team2)) throw new InvalidDataException("Configured match changed");
++                }
++                if(role == "host" && !NetplayApi.NetPlayGetControllerList().Any(c => c.Port.Port == 1 && c.Port.SubPort == 0 && c.InUse)) break;
++                if(ipc.Available > 0) {
++                    string? command = reader.ReadLine();
++                    if(command == null || command == "QUIT") break;
++                    if(TestCommand(command, writer, test)) continue;
++                    throw new InvalidDataException("Invalid local control command");
++                }
++                if(ipc.Client.Poll(1000, SelectMode.SelectRead) && ipc.Available == 0) break;
++                Thread.Sleep(20);
++            }
++        } catch(Exception ex) {
++            try { statusWriter?.WriteLine("ERROR " + ex.GetType().Name + ": " + ex.Message); } catch { }
++        } finally {
++            if(role == "host") NetplayApi.StopServer(); else if(role == "guest") NetplayApi.Disconnect();
++            ipc?.Close();
++            if(EmuApi.IsRunning()) EmuApi.Stop();
++            if(!test) Environment.Exit(0);
++        }
++    }
++}
+diff --git a/UI/Utilities/TestRunner.cs b/UI/Utilities/TestRunner.cs
+index 4ada0cb6..e99d3ee0 100644
+--- a/UI/Utilities/TestRunner.cs
++++ b/UI/Utilities/TestRunner.cs
+@@ -47,7 +47,8 @@ namespace Mesen.Utilities
+ 				} catch { }
+ 			}
+ 
+-			ConfigApi.SetEmulationFlag(EmulationFlags.MaximumSpeed, true);
++			TecmoNetplayBridge.Start(commandLineHelper.TecmoSessionPath, true);
++			if(commandLineHelper.TecmoSessionPath == null) ConfigApi.SetEmulationFlag(EmulationFlags.MaximumSpeed, true);
+ 			EmuApi.Resume();
+ 
+ 			int result = -1;
+@@ -55,7 +56,7 @@ namespace Mesen.Utilities
+ 			while(sw.ElapsedMilliseconds < timeout * 1000) {
+ 				System.Threading.Thread.Sleep(100);
+ 
+-				if(!EmuApi.IsRunning()) {
++				if(!EmuApi.IsRunning() && (commandLineHelper.TecmoSessionPath == null || !NetplayApi.IsConnected())) {
+ 					result = EmuApi.GetStopCode();
+ 					break;
+ 				}
+diff --git a/Utilities/Serializer.cpp b/Utilities/Serializer.cpp
+index ab450079..bd3059db 100644
+--- a/Utilities/Serializer.cpp
++++ b/Utilities/Serializer.cpp
+@@ -96,7 +96,7 @@ bool Serializer::LoadFrom(istream& file)
+ 		_data = vector<uint8_t>(decompressedSize, 0);
+ 
+ 		unsigned long decompSize = decompressedSize;
+-		if(uncompress(_data.data(), &decompSize, compressedData.data(), (unsigned long)compressedData.size()) != MZ_OK) {
++		if(uncompress(_data.data(), &decompSize, compressedData.data(), (unsigned long)compressedData.size()) != MZ_OK || decompSize != decompressedSize) {
+ 			return false;
+ 		}
+ 	} else {
+@@ -137,7 +137,7 @@ bool Serializer::LoadFrom(istream& file)
+ 
+ 		uint32_t valueSize = _data[i] | (_data[i + 1] << 8) | (_data[i + 2] << 16) | (_data[i + 3] << 24);
+ 		i += 4;
+-		if(i + valueSize > size) {
++		if(valueSize > size - i) {
+ 			//invalid
+ 			return false;
+ 		}
+diff --git a/Utilities/Socket.cpp b/Utilities/Socket.cpp
+index 08610778..a831ab82 100644
+--- a/Utilities/Socket.cpp
++++ b/Utilities/Socket.cpp
+@@ -117,14 +117,14 @@ bool Socket::ConnectionError()
+ 	return _connectionError;
+ }
+ 
+-void Socket::Bind(uint16_t port)
++void Socket::Bind(uint16_t port, bool loopbackOnly)
+ {
+ 	SOCKADDR_IN serverInf;
+ 	serverInf.sin_family = AF_INET;
+-	serverInf.sin_addr.s_addr = INADDR_ANY;
++	serverInf.sin_addr.s_addr = loopbackOnly ? htonl(INADDR_LOOPBACK) : INADDR_ANY;
+ 	serverInf.sin_port = htons(port);
+ 
+-	if(UPnPPortMapper::AddNATPortMapping(port, port, IPProtocol::TCP)) {
++	if(!loopbackOnly && UPnPPortMapper::AddNATPortMapping(port, port, IPProtocol::TCP)) {
+ 		_UPnPPort = port;
+ 	}
+ 
+@@ -218,6 +218,7 @@ int Socket::Send(char* buf, int len, int flags)
+ 		returnVal = send(_socket, buf, len, flags);
+ 
+ 		if(returnVal > 0) {
++			nError = 0;
+ 			//Sent partial data, adjust pointer & length
+ 			buf += returnVal;
+ 			len -= returnVal;
+@@ -239,7 +240,7 @@ int Socket::Send(char* buf, int len, int flags)
+ 				}
+ 			}
+ 		}
+-	} while(WouldBlock(nError) && len > 0);
++	} while(len > 0 && (returnVal > 0 || WouldBlock(nError)));
+ 
+ 	return returnVal;
+ }
+diff --git a/Utilities/Socket.h b/Utilities/Socket.h
+index 04acb2da..edca2e9a 100644
+--- a/Utilities/Socket.h
++++ b/Utilities/Socket.h
+@@ -24,7 +24,7 @@ public:
+ 	void Close();
+ 	bool ConnectionError();
+ 
+-	void Bind(uint16_t port);
++	void Bind(uint16_t port, bool loopbackOnly = false);
+ 	bool Connect(const char* hostname, uint16_t port);
+ 	void Listen(int backlog);
+ 	unique_ptr<Socket> Accept();
+diff --git a/Utilities/UPnPPortMapper.cpp b/Utilities/UPnPPortMapper.cpp
+index 5af6ade8..7d103af6 100644
+--- a/Utilities/UPnPPortMapper.cpp
++++ b/Utilities/UPnPPortMapper.cpp
+@@ -1,13 +1,13 @@
+ #include "pch.h"
+ #include "UPnPPortMapper.h"
+ 
+-#ifdef _WIN32
++#if defined(_WIN32) && !defined(TECMO_DISABLE_UPNP)
+ 	#include <winsock2.h>
+ 	#include <natupnp.h>
+ 	#include <ws2tcpip.h>
+ #endif
+ 
+-#ifdef _WIN32
++#if defined(_WIN32) && !defined(TECMO_DISABLE_UPNP)
+ bool UPnPPortMapper::AddNATPortMapping(uint16_t internalPort, uint16_t externalPort, IPProtocol protocol)
+ {
+ 	bool result = false;
+diff --git a/Utilities/UTF8Util.h b/Utilities/UTF8Util.h
+index 2f77663a..b5f3be86 100644
+--- a/Utilities/UTF8Util.h
++++ b/Utilities/UTF8Util.h
+@@ -16,17 +16,17 @@ namespace utf8
+ 	class ifstream : public std::ifstream
+ 	{
+ 	public:
+-		ifstream(const std::string& _Str, ios_base::openmode _Mode = ios_base::in) : std::ifstream(utf8::decode(_Str), _Mode) {}
++		ifstream(const std::string& _Str, ios_base::openmode _Mode = ios_base::in) : std::ifstream(utf8::decode(_Str).c_str(), _Mode) {}
+ 		ifstream() : std::ifstream() {}
+-		void open(const std::string& _Str, ios_base::openmode _Mode = ios_base::in) { std::ifstream::open(utf8::decode(_Str), _Mode); }
++		void open(const std::string& _Str, ios_base::openmode _Mode = ios_base::in) { std::ifstream::open(utf8::decode(_Str).c_str(), _Mode); }
+ 	};
+ 
+ 	class ofstream : public std::ofstream
+ 	{
+ 	public:
+-		ofstream(const std::string& _Str, ios_base::openmode _Mode = ios_base::in) : std::ofstream(utf8::decode(_Str), _Mode) {}
++		ofstream(const std::string& _Str, ios_base::openmode _Mode = ios_base::in) : std::ofstream(utf8::decode(_Str).c_str(), _Mode) {}
+ 		ofstream() : std::ofstream() {}
+-		void open(const std::string& _Str, ios_base::openmode _Mode = ios_base::in) { std::ofstream::open(utf8::decode(_Str), _Mode); }
++		void open(const std::string& _Str, ios_base::openmode _Mode = ios_base::in) { std::ofstream::open(utf8::decode(_Str).c_str(), _Mode); }
+ 	};
+ #else
+ 	using std::ifstream;
+diff --git a/Windows/DirectXTK/DirectXHelpers.h b/Windows/DirectXTK/DirectXHelpers.h
+index 00b2321c..aecb133a 100644
+--- a/Windows/DirectXTK/DirectXHelpers.h
++++ b/Windows/DirectXTK/DirectXHelpers.h
+@@ -127,7 +127,7 @@ namespace DirectX
+ #endif
+ #else
+         UNREFERENCED_PARAMETER(resource);
+-        UNREFERENCED_PARAMETER(name);
++        (void)name;
+ #endif
+     }
+ 
+@@ -147,7 +147,7 @@ namespace DirectX
+ #endif
+ #else
+         UNREFERENCED_PARAMETER(resource);
+-        UNREFERENCED_PARAMETER(name);
++        (void)name;
+ #endif
+     }
+ 

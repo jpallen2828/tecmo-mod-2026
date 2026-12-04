@@ -1,0 +1,46 @@
+# Supplied assets, third-party tools and generated outputs
+/*.nes
+/*.zip
+/original/*
+!/original/README.md
+/tools/
+/research/community/
+/builds/
+# Local logo adaptations have unresolved NFL trademark/distribution rights;
+# checked edit plans can contain original CHR bytes and stay local as well.
+/assets/branding/phase10/helmets/
+/assets/branding/helmets/
+/assets/branding/roster_helmets/
+/data/branding/phase10-edits.json
+/data/branding/phase10-*-candidate.json
+/data/branding/phase10-*-proof.json
+/data/branding/roster-helmet-plan.json
+/data/rosters/original-names.json
+/data/rosters/original-reference.json
+/data/rosters/user/
+/data/rosters/appearance/*candidate.json
+/data/rosters/appearance/*plan.json
+*.nes
+*.fds
+*.unf
+*.unif
+*.ips
+*.bps
+*.zip
+*.7z
+*.rar
+*.exe
+*.dll
+*.ocx
+*.sav
+*.state*
+*.srm
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.vscode/
+.DS_Store
+Thumbs.db
+/assets/branding/roster_helmets/

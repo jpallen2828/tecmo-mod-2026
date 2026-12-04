@@ -1,0 +1,15 @@
+**
+!services/
+!services/__init__.py
+!services/phase13/
+!services/phase13/__init__.py
+!services/phase13/server.py
+!services/phase13/requirements.txt
+!services/phase13/Dockerfile
+!app/
+!app/phase13/
+!app/phase13/__init__.py
+!app/phase13/protocol.py
+!app/phase12/
+!app/phase12/__init__.py
+!app/phase12/playbooks.py
