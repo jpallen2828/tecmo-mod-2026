@@ -6,6 +6,7 @@
 - [x] Implement bounded cancellable wake/retry, secure room service, health checks and Render deployment specification.
 - [x] Execute targeted protocol, local actual emulator, packaging and regression checks.
 - [x] Verify the private authoritative GitHub repository and push a reviewed source-only commit.
-- [ ] Deploy the authorized free Render Blueprint and provision a real stable endpoint.
-- [ ] Verify the live managed proxy trust boundary, real WSS room protocol and two-emulator client connection through that endpoint.
-- [ ] Embed the verified endpoint, build and test the final production executable; James tests on both computers.
+- [x] Deploy the authorized free Render Blueprint and provision a real stable endpoint.
+- [x] Verify TLS, real WSS room protocol, third-client rejection, edge rejection of spoofed headers and two-emulator synchronization through the live endpoint. Full proxy topology and distributed-abuse resilience remain platform assumptions.
+- [x] Embed the verified endpoint, build and test the final production executable outside the project directory.
+- [ ] James tests the GUI and physical controllers on both computers.

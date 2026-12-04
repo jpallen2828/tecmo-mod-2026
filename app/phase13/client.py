@@ -11,6 +11,7 @@ class RoomClient:
   ws=await connect_retry(url,allow_local_insecure,ssl_context,on_retry)
   try:
    await ws.send(canonical({'type':'create','protocol':PROTOCOL}));reply=parse_control(await ws.recv())
+   if reply.get('type')=='error':raise ValueError(str(reply.get('message','Room service unavailable'))[:160])
    if set(reply)!={'type','protocol','role','invite'} or reply['type']!='created' or reply['role']!='host' or reply['protocol']!=PROTOCOL:raise ValueError('Invalid room creation response')
    return cls(ws,'host',validate_token(reply['invite']))
   except BaseException:await ws.close();raise

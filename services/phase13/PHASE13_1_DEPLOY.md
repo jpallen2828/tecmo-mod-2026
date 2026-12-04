@@ -9,3 +9,7 @@ This is a developer-only one-time procedure. The packaged players must never con
 5. Copy the final `Tecmo Mod 2026.exe` privately onto the second Windows computer. On each computer open it, choose Online Multiplayer, then Host Game or Join Friend. The host shares the code; the guest enters it. Each selects team and playbook, both ready, then play. Test physical controllers, basic gameplay, disconnect and recovery on two separate networks.
 
 Render references: https://render.com/docs/web-services, https://render.com/docs/websocket, https://render.com/docs/free, https://render.com/docs/blueprint-spec, https://render.com/articles/host-pocketbase-on-render. The free tier is for initial testing, not an unlimited availability or bandwidth guarantee.
+
+## Current deployment
+
+James deployed the free Blueprint. The service is `wss://tecmo-private-rooms.onrender.com/`; HTTPS `/health` and a packaged two-emulator WSS self-test passed. The current private executable is `builds/phase13.1/private-final-v2/dist/Tecmo Mod 2026.exe`. Physical two-computer acceptance remains pending.

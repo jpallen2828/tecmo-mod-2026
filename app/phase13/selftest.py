@@ -1,4 +1,4 @@
-"""Packaged, headless, two-emulator local relay self-test."""
+"""Packaged, headless, two-emulator relay self-test."""
 from __future__ import annotations
 import asyncio
 from websockets.asyncio.server import serve
@@ -7,9 +7,14 @@ from app.phase11.core import prepare,translate_settings,DEFAULTS
 from .coordinator import OnlineCoordinator
 
 async def selftest_online(home,bundle,manifest):
- loop=asyncio.get_running_loop();events={'host':[],'guest':[]};agents=[];engine=RoomServer()
- server=await serve(engine.handler,'127.0.0.1',0,compression=None,max_size=65536,max_queue=8)
- url='ws://127.0.0.1:'+str(server.sockets[0].getsockname()[1])
+ loop=asyncio.get_running_loop();events={'host':[],'guest':[]};agents=[];server=None
+ url=manifest.get('online_endpoint')
+ if url:
+  from .bridge import validate_production_endpoint
+  validate_production_endpoint(url)
+ else:
+  server=await serve(RoomServer().handler,'127.0.0.1',0,compression=None,max_size=65536,max_queue=8)
+  url='ws://127.0.0.1:'+str(server.sockets[0].getsockname()[1])
  def callback(role):
   def send(kind,data):loop.call_soon_threadsafe(events[role].append,(kind,data))
   return send
@@ -42,9 +47,9 @@ async def selftest_online(home,bundle,manifest):
   frame=min(int((await command(host,'CURRENT')).split()[1]),int((await command(guest,'CURRENT')).split()[1]))-10
   a=await command(host,'FRAME '+str(frame));b=await command(guest,'FRAME '+str(frame))
   if a!=b or a=='FRAME_MISSING':raise RuntimeError('Matched emulator state differs')
-  return {'status':'passed','emulators':2,'relay':'local WebSocket','controller_inputs':applied,'matched_frame_hash':a,'ongoing_state_check':'passed','opponent_rtt_ms':latency}
+  return {'status':'passed','emulators':2,'relay':'production WSS' if server is None else 'local WebSocket','controller_inputs':applied,'matched_frame_hash':a,'ongoing_state_check':'passed','opponent_rtt_ms':latency}
  finally:
   for agent in agents:agent.cancel()
   end=loop.time()+15
   while loop.time()<end and any(not any(k=='finished' for k,_ in events[role]) for role in ('host','guest')[:len(agents)]):await asyncio.sleep(.1)
-  server.close();await server.wait_closed()
+  if server is not None:server.close();await server.wait_closed()
