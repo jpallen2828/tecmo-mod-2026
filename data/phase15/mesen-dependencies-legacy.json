@@ -1,0 +1,194 @@
+[
+  {
+    "name": "MesenNesDB.txt",
+    "date": [
+      2026,
+      12,
+      4,
+      11,
+      30,
+      48
+    ],
+    "compression": 8,
+    "create_system": 0,
+    "external_attr": 2176188416,
+    "internal_attr": 0,
+    "sha256": "200e19903f1b2eeda1f59a7f3bcdacf388d0f8d228f6f842373477ddc2f5a3e1"
+  },
+  {
+    "name": "Internal/CheatDb.Nes.json",
+    "date": [
+      2026,
+      12,
+      4,
+      11,
+      30,
+      48
+    ],
+    "compression": 8,
+    "create_system": 0,
+    "external_attr": 2176188416,
+    "internal_attr": 0,
+    "sha256": "319c9a90ce9adbbf7b0dca47e42b46f369afc39a5e5d0a65e1522aa01078cf80"
+  },
+  {
+    "name": "Internal/CheatDb.Snes.json",
+    "date": [
+      2026,
+      12,
+      4,
+      11,
+      30,
+      48
+    ],
+    "compression": 8,
+    "create_system": 0,
+    "external_attr": 2176188416,
+    "internal_attr": 0,
+    "sha256": "f21cc968c113e48c7971d353cc2d5458d33d12e5163f533af85b96d3b0871c7f"
+  },
+  {
+    "name": "Satellaview/BSX0120-0.bin",
+    "date": [
+      2026,
+      12,
+      4,
+      11,
+      30,
+      48
+    ],
+    "compression": 8,
+    "create_system": 0,
+    "external_attr": 2176188416,
+    "internal_attr": 0,
+    "sha256": "ba0c17b5786724959bc206714fc18f708c16fdcd77f8fb19aaf9768338e3ce01"
+  },
+  {
+    "name": "Satellaview/BSX0121-0.bin",
+    "date": [
+      2026,
+      12,
+      4,
+      11,
+      30,
+      48
+    ],
+    "compression": 8,
+    "create_system": 0,
+    "external_attr": 2176188416,
+    "internal_attr": 0,
+    "sha256": "fbe51a53638dd366b50ea53adf92f54447667d7767c502e508d89b008e31c53f"
+  },
+  {
+    "name": "Satellaview/BSX0122-0.bin",
+    "date": [
+      2026,
+      12,
+      4,
+      11,
+      30,
+      48
+    ],
+    "compression": 8,
+    "create_system": 0,
+    "external_attr": 2176188416,
+    "internal_attr": 0,
+    "sha256": "a0329450e1d42cd18d30070a86e0e481a876cb5c9cfbaab4a0d8895150976ee7"
+  },
+  {
+    "name": "Satellaview/BSX0123-0.bin",
+    "date": [
+      2026,
+      12,
+      4,
+      11,
+      30,
+      48
+    ],
+    "compression": 8,
+    "create_system": 0,
+    "external_attr": 2176188416,
+    "internal_attr": 0,
+    "sha256": "dbf5ef12ce586712ee666fc5805e6dfcaa1e253fdd36644f773909514868a590"
+  },
+  {
+    "name": "Satellaview/BSX0124-0.bin",
+    "date": [
+      2026,
+      12,
+      4,
+      11,
+      30,
+      48
+    ],
+    "compression": 8,
+    "create_system": 0,
+    "external_attr": 2176188416,
+    "internal_attr": 0,
+    "sha256": "4d7d7bf5afe5c4f71b96965e58003816c70c13e8af9b581431504d5e52a0cec1"
+  },
+  {
+    "name": "libHarfBuzzSharp.dll",
+    "date": [
+      2025,
+      4,
+      25,
+      14,
+      37,
+      20
+    ],
+    "compression": 8,
+    "create_system": 0,
+    "external_attr": 2176188416,
+    "internal_attr": 0,
+    "sha256": "eb76238c9e8e41d44b5a5b18167c4c5b39ca5db4277af5dbe92d730f0fc14a7d"
+  },
+  {
+    "name": "libSkiaSharp.dll",
+    "date": [
+      2024,
+      11,
+      7,
+      8,
+      55,
+      34
+    ],
+    "compression": 8,
+    "create_system": 0,
+    "external_attr": 2176188416,
+    "internal_attr": 0,
+    "sha256": "9a0d95e8caaa852c70d085af6a40a744242172ad9ea3fd6bc7599875a8a1dbcd"
+  },
+  {
+    "name": "MesenCore.dll",
+    "date": [
+      2026,
+      12,
+      4,
+      12,
+      14,
+      18
+    ],
+    "compression": 8,
+    "create_system": 0,
+    "external_attr": 2176188416,
+    "internal_attr": 0,
+    "sha256": "3cc8c8a26832a181f37f28cb60f4046e1155dada73b0dd36b202014e3a7bce17"
+  },
+  {
+    "name": "libwinpthread-1.dll",
+    "date": [
+      2026,
+      7,
+      1,
+      7,
+      55,
+      0
+    ],
+    "compression": 8,
+    "create_system": 0,
+    "external_attr": 2176188416,
+    "internal_attr": 0,
+    "sha256": "196fc30f4baa39f4b8090466cc7fd79df387cb1b70b3b57d00c298de6ba75d6a"
+  }
+]

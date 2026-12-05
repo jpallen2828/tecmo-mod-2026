@@ -11,7 +11,7 @@ import sys
 import tempfile
 import zipfile
 
-APP_VERSION='1.3.0'
+APP_VERSION='1.4.0'
 GAME_VERSION='2026-playbooks-1'
 BASE_SHA='9ca84d709f96fa50ceaa4b3bdc36ff63f7d711c31a596937c8c70797a8df729f'
 ROM_SHA='8e2690bab1ab63152ed187be02a16e74f2d82a95ed3ba692b98d3347ac4df971'
@@ -19,8 +19,8 @@ ROM_NAME='tecmo2026-branding-uniforms.nes'
 EMULATOR_SHA='8ef403d6b9af32075416193914d7993ce8480b347fe1f20a0cfd9815374933e7'
 EMULATOR_ZIP_SHA='c19e10b3b3865eb0e86e4d01bf09a5027a4452081c04b5bd5b6cbbf76e346fd6'
 EMULATOR_URL='https://github.com/nesdev-org/MesenCE/releases/download/2.2.1/Mesen_2.2.1_Windows.zip'
-DEFAULTS={'fullscreen':False,'integer_scale':True,'aspect':'NoStretching',
-          'volume':100,'mute':False,'enhanced_graphics':True}
+DEFAULTS={'fullscreen':True,'integer_scale':True,'aspect':'NoStretching',
+          'volume':100,'mute':False,'enhanced_graphics':True,'menu_sounds':True}
 
 def digest(data: bytes)->str:return hashlib.sha256(data).hexdigest()
 
@@ -46,7 +46,7 @@ def normalize_settings(value):
         if key not in value:continue
         val=value[key]
         if type(default) is bool and type(val) is not bool:raise ValueError(f'Invalid {key}')
-        if key=='volume' and (type(val) is not int or not 0<=val<=100):raise ValueError('Volume must be 0â€“100')
+        if key=='volume' and (type(val) is not int or not 0<=val<=100):raise ValueError('Volume must be 0–100')
         if key=='aspect' and val not in ('NoStretching','Standard','Auto'):raise ValueError('Invalid aspect ratio')
         result[key]=val
     return result
@@ -61,6 +61,68 @@ class SettingsStore:
             return DEFAULTS.copy()
     def save(self,value):
         clean=normalize_settings(value);atomic_write(self.path,(json.dumps(clean,indent=2)+'\n').encode());return clean
+
+def runtime_for_manifest(home:Path,manifest:dict)->Path:
+    identity=manifest.get('emulator_sha256',EMULATOR_SHA)
+    if not isinstance(identity,str) or len(identity)!=64 or any(c not in '0123456789abcdef' for c in identity):
+        raise ResourceError('Invalid emulator identity')
+    return home/'runtime'/('mesen-2.2.1-'+identity)
+
+def previous_runtime(home:Path)->Path:
+    root=home/'runtime'
+    try:
+        name=json.loads((root/'current-runtime.json').read_text(encoding='utf8'))['name']
+        if isinstance(name,str) and name.startswith('mesen-2.2.1-') and len(name)==len('mesen-2.2.1-')+64 and all(c in '0123456789abcdef' for c in name[len('mesen-2.2.1-'):]):
+            return root/name
+    except (OSError,ValueError,TypeError,KeyError):pass
+    return root/'mesen-2.2.1'
+
+def runtime_settings_path(home:Path,manifest:dict)->Path:
+    target=runtime_for_manifest(home,manifest)/'settings.json'
+    return target if target.is_file() else previous_runtime(home)/'settings.json'
+
+def migrate_runtime_settings(source:Path,target:Path):
+    src=source/'settings.json';dst=target/'settings.json'
+    if dst.exists() or not src.is_file() or source==target:return
+    raw=src.read_bytes()
+    try:
+        config=json.loads(raw.decode('utf-8-sig'))
+        prefs=config.setdefault('Preferences',{})
+        if isinstance(prefs,dict):
+            for key,folder in (('SaveData','Saves'),('SaveState','SaveStates')):
+                if not prefs.get('Override'+key+'Folder',False):
+                    prefs['Override'+key+'Folder']=True
+                    prefs[key+'Folder']=str((source/folder).resolve())
+        raw=(json.dumps(config,indent=2)+'\n').encode('utf8')
+    except (ValueError,TypeError,AttributeError):pass
+    atomic_write(dst,raw)
+
+def has_saved_controller_mapping(home:Path)->bool:
+    """Recognize usable legacy NES bindings without changing them."""
+    try:
+        config=json.loads((previous_runtime(home)/'settings.json').read_text(encoding='utf-8-sig'))
+        nes=config['Nes']
+        for port in ('Port1','Port2'):
+            mapping_port=nes.get(port,{})
+            for number in range(1,5):
+                mapping=mapping_port.get('Mapping'+str(number),{})
+                if all(type(mapping.get(key)) is int and mapping[key]>0 for key in ('A','B','Up','Down','Left','Right','Start','Select')):
+                    return True
+    except (OSError,ValueError,TypeError,KeyError,AttributeError):
+        pass
+    return False
+
+def needs_controller_onboarding(home:Path,settings_path:Path)->bool:
+    marker=home/'first-run.json';pending=home/'first-run-pending.json'
+    if marker.exists():return False
+    if pending.exists():
+        try:current=json.loads(pending.read_text(encoding='utf-8')).get('version')==2
+        except (OSError,ValueError,TypeError,AttributeError):current=False
+        if not current and has_saved_controller_mapping(home):
+            atomic_write(marker,b'{"controller_setup":"saved","source":"existing-mapping"}\n')
+            return False
+        return True
+    return not settings_path.exists()
 
 @dataclasses.dataclass(frozen=True)
 class MatchConfiguration:
@@ -102,10 +164,32 @@ def safe_member(name):
         raise ResourceError('Unsafe bundled resource path')
     return path
 
+def prepare_original_playbooks(runtime:Path,base:Path|None):
+    """Derive copyrighted playbook bytes locally from a verified original ROM."""
+    from app.phase12.playbooks import extract_library,LIBRARY_SHA
+    target=runtime/'phase12'/'playbooks.bin'
+    if target.is_file() and digest(target.read_bytes())==LIBRARY_SHA:return target
+    if base is None:raise MissingBaseROM('Choose your original Tecmo Bowl (USA) PRG0 ROM to prepare the playbooks.')
+    verify_base(base)
+    library=extract_library(base.read_bytes())
+    if digest(library)!=LIBRARY_SHA:raise ResourceError('The playbook data could not be verified.')
+    atomic_write(target,library)
+    return target
+
+def requires_original_import(home:Path,manifest:dict)->bool:
+    if 'game/patch.json' not in manifest.get('files',{}):return False
+    game=home/'builds'/'game'/ROM_NAME
+    if not game.is_file() or digest(game.read_bytes())!=ROM_SHA:return True
+    if manifest.get('derive_playbooks'):
+        from app.phase12.playbooks import LIBRARY_SHA
+        library=runtime_for_manifest(home,manifest)/'phase12'/'playbooks.bin'
+        if not library.is_file() or digest(library.read_bytes())!=LIBRARY_SHA:return True
+    return False
+
 def prepare(home:Path,bundle:Path,manifest:dict,base:Path|None=None):
     if not bundle.is_file():raise ResourceError('The private game resources are missing. Rebuild or import authorized game assets.')
     if digest(bundle.read_bytes())!=manifest.get('payload_sha256'):raise ResourceError('The bundled game resources failed verification.')
-    expected=manifest['files']; runtime=home/'runtime'/'mesen-2.2.1'; game=home/'builds'/'game';runtime.mkdir(parents=True,exist_ok=True);game.mkdir(parents=True,exist_ok=True)
+    expected=manifest['files']; runtime=runtime_for_manifest(home,manifest); source=previous_runtime(home); game=home/'builds'/'game';runtime.mkdir(parents=True,exist_ok=True);game.mkdir(parents=True,exist_ok=True);migrate_runtime_settings(source,runtime)
     patch=None
     with zipfile.ZipFile(bundle) as z:
         members=z.namelist()
@@ -122,14 +206,18 @@ def prepare(home:Path,bundle:Path,manifest:dict,base:Path|None=None):
                 target=runtime.joinpath(*PurePosixPath(name).parts[1:])
             else:raise ResourceError('Unexpected bundled resource')
             if not target.exists() or digest(target.read_bytes())!=expected[name]:atomic_write(target,raw)
+    if manifest.get('derive_playbooks'):prepare_original_playbooks(runtime,base)
     rom=game/ROM_NAME;exe=runtime/'Mesen.exe'
     if not rom.exists() and patch is not None:
         if base is None:raise MissingBaseROM('Choose your original Tecmo Bowl (USA) PRG0 ROM to prepare the game.')
         prepare_from_base(base,patch,rom)
-    if manifest.get('profile')=='public' and (not exe.is_file() or digest(exe.read_bytes())!=EMULATOR_SHA):fetch_emulator(runtime)
     expected_emulator=manifest.get('emulator_sha256',EMULATOR_SHA)
+    if manifest.get('profile')=='public' and (not exe.is_file() or digest(exe.read_bytes())!=expected_emulator):
+        if expected_emulator!=EMULATOR_SHA:raise ResourceError('The bundled custom emulator is missing or invalid.')
+        fetch_emulator(runtime)
     if not rom.is_file() or digest(rom.read_bytes())!=ROM_SHA or not exe.is_file() or digest(exe.read_bytes())!=expected_emulator:
         raise ResourceError('The prepared game or emulator is invalid')
+    atomic_write(home/'runtime'/'current-runtime.json',(json.dumps({'name':runtime.name})+'\n').encode('utf8'))
     return exe,rom,runtime
 
 def fetch_emulator(runtime:Path,opener=None):
@@ -207,6 +295,7 @@ def isolate_session_states(runtime:Path,folder:Path):
 
 def command(exe:Path,rom:Path,settings:dict,configure=False,script=None,online_config=None,headless=False):
     args=[str(exe)]
+    if configure:return args+['--tecmo-controller-setup']
     if headless:args.extend(['--testRunner','--timeout=180'])
     args.append(str(rom))
     if script is not None:
@@ -223,12 +312,12 @@ def command(exe:Path,rom:Path,settings:dict,configure=False,script=None,online_c
                      '--preferences.autoloadpatches=false','--preferences.enableautosavestate=false',
                      '--preferences.enablerewind=false'])
         if online_config is not None:args.extend(['--donotsavesettings','--cheats.disableallcheats=true','--emulation.runaheadframes=0','--emulation.emulationspeed='+('300' if headless else '100')])
-    if settings['fullscreen'] and not configure:args.append('--fullscreen')
+    if not configure:args.append('--fullscreen')
     return args
 
 class GameSession:
     def __init__(self,popen=subprocess.Popen,lockfile:Path|None=None):
-        self.process=None;self._popen=popen;self.lockfile=lockfile;self._lock=None;self._runtime=None
+        self.process=None;self._popen=popen;self.lockfile=lockfile;self._lock=None;self._runtime=None;self._job=None
     def _acquire(self):
         if self.lockfile is None:return
         import msvcrt
@@ -240,11 +329,13 @@ class GameSession:
         except OSError as exc:f.close();raise ResourceError('Another Tecmo Mod game session is already running.') from exc
         self._lock=f
     def _release(self):
-        if self._lock is not None:
+        lock=self._lock;self._lock=None
+        if lock is not None:
             import msvcrt
-            self._lock.seek(0);msvcrt.locking(self._lock.fileno(),msvcrt.LK_UNLCK,1);self._lock.close();self._lock=None
+            try:lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
+            finally:lock.close()
     def start(self,exe,rom,runtime,settings,configure=False,script=None,online_config=None,headless=False):
-        if self.process and self.process.poll() is None:raise ResourceError('A game session is already running.')
+        if self.process is not None and self.poll() is None:raise ResourceError('A game session is already running.')
         if not exe.is_file() or not rom.is_file():raise ResourceError('Game or emulator is missing.')
         self._release();self._acquire()
         try:
@@ -252,7 +343,11 @@ class GameSession:
             translate_settings(runtime,settings)
             self._runtime=runtime
             if script is not None or online_config is not None:isolate_session_states(runtime,(script.parent if script is not None else rom.parent)/'states')
-            self.process=self._popen(command(exe,rom,settings,configure,script,online_config,headless),cwd=str(runtime))
+            setup_exe=runtime/'MesenControllerSetup.exe'
+            selected_exe=setup_exe if configure and setup_exe.is_file() else exe
+            self.process=self._popen(command(selected_exe,rom,settings,configure,script,online_config,headless),cwd=str(runtime))
+            from . import winjob
+            self._job=winjob.attach(self.process)
         except Exception as exc:
             if self._runtime is not None:restore_session_preferences(self._runtime);self._runtime=None
             self._release()
@@ -262,9 +357,26 @@ class GameSession:
     def poll(self):
         value=None if self.process is None else self.process.poll()
         if value is not None:
-            if self._runtime is not None:restore_session_preferences(self._runtime);self._runtime=None
-            self._release()
+            runtime=self._runtime;self._runtime=None
+            try:
+                if runtime is not None:restore_session_preferences(runtime)
+            finally:
+                self._release()
+                from . import winjob
+                job=self._job;self._job=None;winjob.close(job)
         return value
+    def stop(self):
+        process=self.process
+        if process is None:
+            self._release();return
+        if process.poll() is None:
+            try:
+                process.terminate();process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                process.kill();process.wait(timeout=3)
+            except OSError:
+                if process.poll() is None:raise
+        self.poll()
 
 def verify_base(path:Path):
     if not path.is_file() or digest(path.read_bytes())!=BASE_SHA:raise ResourceError('This ROM is not the supported Tecmo Bowl (USA) PRG0 revision.')

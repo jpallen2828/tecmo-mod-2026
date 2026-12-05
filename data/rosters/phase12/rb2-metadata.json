@@ -1,0 +1,150 @@
+{
+  "schema": "tecmo-rb2-metadata-v1",
+  "status": "2026 jersey snapshot and photo-based appearance approximations; not approved by user",
+  "entries": [
+    {
+      "team": "DEN",
+      "player": "RJ Harvey",
+      "jersey": 12,
+      "rom_full_name": "RJ HARVEY",
+      "rom_surname": "HARVEY",
+      "appearance": "dark",
+      "appearance_basis": "two-palette visual approximation from matched headshot; not user-approved metadata",
+      "roster_source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/den/roster?season=2026",
+      "headshot_source": "https://a.espncdn.com/i/headshots/nfl/players/full/4568490.png",
+      "headshot_sha256": "b0fe2af6f24dd560b41648fab56b33f32e5f6c7c4f416f7f2e76bd11b123655d"
+    },
+    {
+      "team": "BUF",
+      "player": "Ray Davis",
+      "jersey": 7,
+      "rom_full_name": "RAY DAVIS",
+      "rom_surname": "DAVIS",
+      "appearance": "dark",
+      "appearance_basis": "two-palette visual approximation from matched headshot; not user-approved metadata",
+      "roster_source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/buf/roster?season=2026",
+      "headshot_source": "https://a.espncdn.com/i/headshots/nfl/players/full/4429501.png",
+      "headshot_sha256": "57fb630254134445ea7c17de42e73f2e593490db1a44502df2cffb21febf6d60"
+    },
+    {
+      "team": "JAX",
+      "player": "Chris Rodriguez Jr.",
+      "jersey": 24,
+      "rom_full_name": "C RODRIGUEZ",
+      "rom_surname": "RODRIGUE",
+      "appearance": "dark",
+      "appearance_basis": "two-palette visual approximation from matched headshot; not user-approved metadata",
+      "roster_source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/jax/roster?season=2026",
+      "headshot_source": "https://a.espncdn.com/i/headshots/nfl/players/full/4362619.png",
+      "headshot_sha256": "8fa8e00a180243596d0d31b6af0ac30e2f3bf600005dcb6d4f7424924c0865af"
+    },
+    {
+      "team": "NYJ",
+      "player": "Braelon Allen",
+      "jersey": 0,
+      "rom_full_name": "BRAELON ALLEN",
+      "rom_surname": "ALLEN",
+      "appearance": "dark",
+      "appearance_basis": "two-palette visual approximation from matched headshot; not user-approved metadata",
+      "roster_source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/nyj/roster?season=2026",
+      "headshot_source": "https://a.espncdn.com/i/headshots/nfl/players/full/4685247.png",
+      "headshot_sha256": "cab7cecaa17d4cbce792787ee142203a176f3a813f36fa042babfe2205a1e466"
+    },
+    {
+      "team": "CIN",
+      "player": "Samaje Perine",
+      "jersey": 34,
+      "rom_full_name": "SAMAJE PERINE",
+      "rom_surname": "PERINE",
+      "appearance": "dark",
+      "appearance_basis": "two-palette visual approximation from matched headshot; not user-approved metadata",
+      "roster_source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/cin/roster?season=2026",
+      "headshot_source": "https://a.espncdn.com/i/headshots/nfl/players/full/3116389.png",
+      "headshot_sha256": "d7acda9d59dbfc84836fcf354b7b82d19796d39fa4e1761a9a2534ac22168faf"
+    },
+    {
+      "team": "BAL",
+      "player": "Justice Hill",
+      "jersey": 43,
+      "rom_full_name": "JUSTICE HILL",
+      "rom_surname": "HILL",
+      "appearance": "dark",
+      "appearance_basis": "two-palette visual approximation from matched headshot; not user-approved metadata",
+      "roster_source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/bal/roster?season=2026",
+      "headshot_source": "https://a.espncdn.com/i/headshots/nfl/players/full/4038441.png",
+      "headshot_sha256": "99f427b5f41d712663ef650ab0701d594e6da999d1fae1281f50a56294e3c191"
+    },
+    {
+      "team": "SF",
+      "player": "Kaelon Black",
+      "jersey": 26,
+      "rom_full_name": "KAELON BLACK",
+      "rom_surname": "BLACK",
+      "appearance": "dark",
+      "appearance_basis": "two-palette visual approximation from matched headshot; not user-approved metadata",
+      "roster_source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/sf/roster?season=2026",
+      "headshot_source": "https://a.espncdn.com/i/headshots/nfl/players/full/4696044.png",
+      "headshot_sha256": "e4e0ecebb49eb2d94a443b31f53536440da067c2b8fe590c0f6047a258be08db"
+    },
+    {
+      "team": "SEA",
+      "player": "Jadarian Price",
+      "jersey": 8,
+      "rom_full_name": "JADARIAN PRICE",
+      "rom_surname": "PRICE",
+      "appearance": "dark",
+      "appearance_basis": "two-palette visual approximation from matched headshot; not user-approved metadata",
+      "roster_source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/sea/roster?season=2026",
+      "headshot_source": "https://a.espncdn.com/i/headshots/nfl/players/full/4685512.png",
+      "headshot_sha256": "16afe56c7acdeca99a0e4792a7aa657c4ff2f3f52d0ac6e245b36a5e6af4069c"
+    },
+    {
+      "team": "CHI",
+      "player": "Kyle Monangai",
+      "jersey": 25,
+      "rom_full_name": "KYLE MONANGAI",
+      "rom_surname": "MONANGAI",
+      "appearance": "dark",
+      "appearance_basis": "two-palette visual approximation from matched headshot; not user-approved metadata",
+      "roster_source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/chi/roster?season=2026",
+      "headshot_source": "https://a.espncdn.com/i/headshots/nfl/players/full/4608686.png",
+      "headshot_sha256": "ad806613fd8c57c5daede13a397177ca0f87f253d05b7ce2112b1034c050da01"
+    },
+    {
+      "team": "DET",
+      "player": "Sione Vaki",
+      "jersey": 33,
+      "rom_full_name": "SIONE VAKI",
+      "rom_surname": "VAKI",
+      "appearance": "dark",
+      "appearance_basis": "two-palette visual approximation from matched headshot; not user-approved metadata",
+      "roster_source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/det/roster?season=2026",
+      "headshot_source": "https://a.espncdn.com/i/headshots/nfl/players/full/4912274.png",
+      "headshot_sha256": "dc30d1c69d7998e84584006894130ae14d6934313a73e73dfdb88ed658120807"
+    },
+    {
+      "team": "GB",
+      "player": "Kaleb Johnson",
+      "jersey": 26,
+      "rom_full_name": "KALEB JOHNSON",
+      "rom_surname": "JOHNSON",
+      "appearance": "dark",
+      "appearance_basis": "two-palette visual approximation from matched headshot; not user-approved metadata",
+      "roster_source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/gb/roster?season=2026",
+      "headshot_source": "https://a.espncdn.com/i/headshots/nfl/players/full/4819231.png",
+      "headshot_sha256": "e616c013473b7d820187156da428c83b99c9f5b7b1ee1e14f0d373fd795cbeed"
+    },
+    {
+      "team": "MIN",
+      "player": "Jordan Mason",
+      "jersey": 27,
+      "rom_full_name": "JORDAN MASON",
+      "rom_surname": "MASON",
+      "appearance": "dark",
+      "appearance_basis": "two-palette visual approximation from matched headshot; not user-approved metadata",
+      "roster_source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/min/roster?season=2026",
+      "headshot_source": "https://a.espncdn.com/i/headshots/nfl/players/full/4360569.png",
+      "headshot_sha256": "2f9913b7c33394b64f3e1f8ab8a3fd089cb0a1d030aa0b2ae4ac406904590024"
+    }
+  ]
+}

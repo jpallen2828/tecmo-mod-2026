@@ -1,0 +1,2993 @@
+{
+  "schema": "tecmo-ratings-v1",
+  "entries": [
+    {
+      "team": "DEN",
+      "role": "QB",
+      "player": "Bo Nix",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 48
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "RB1",
+      "player": "Jonah Coleman",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 78,
+        "special": 12
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "RB2",
+      "player": "RJ Harvey",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 10,
+        "acceleration_delay": 3,
+        "hitting_power": 64,
+        "special": 13
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "WR1",
+      "player": "Courtland Sutton",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 56,
+        "special": 13
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "WR2",
+      "player": "Jaylen Waddle",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 12,
+        "acceleration_delay": 2,
+        "hitting_power": 40,
+        "special": 13
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "TE",
+      "player": "Evan Engram",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 56,
+        "special": 13
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "OL1",
+      "player": "Garett Bolles",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 96
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "OL2",
+      "player": "Quinn Meinerz",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 110
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "OL3",
+      "player": "Mike McGlinchey",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 84
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "OL4",
+      "player": "Luke Wattenberg",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 86
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "DL1",
+      "player": "Zach Allen",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 7,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "DL2",
+      "player": "D.J. Jones",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 14,
+        "acceleration_delay": 9,
+        "hitting_power": 78
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "DL3",
+      "player": "Malcolm Roach",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 13,
+        "acceleration_delay": 8,
+        "hitting_power": 68
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "LB1",
+      "player": "Nik Bonitto",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 20,
+        "acceleration_delay": 7,
+        "hitting_power": 82
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "LB2",
+      "player": "Jonathon Cooper",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 17,
+        "acceleration_delay": 7,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "LB3",
+      "player": "Alex Singleton",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "LB4",
+      "player": "Justin Strnad",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 8,
+        "hitting_power": 64
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "DB1",
+      "player": "Patrick Surtain II",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 20,
+        "acceleration_delay": 7,
+        "hitting_power": 78
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "DB2",
+      "player": "Talanoa Hufanga",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 17,
+        "acceleration_delay": 7,
+        "hitting_power": 79
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "KR",
+      "player": "Marvin Mims Jr.",
+      "ratings": {
+        "initial_speed": 5,
+        "maximum_speed": 12,
+        "acceleration_delay": 3,
+        "hitting_power": 56
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "K",
+      "player": "Wil Lutz",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 8
+      }
+    },
+    {
+      "team": "DEN",
+      "role": "P",
+      "player": "Jeremy Crawshaw",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 11
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "QB",
+      "player": "Josh Allen",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 9,
+        "acceleration_delay": 2,
+        "hitting_power": 100
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "RB1",
+      "player": "James Cook III",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 12,
+        "acceleration_delay": 2,
+        "hitting_power": 64,
+        "special": 15
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "RB2",
+      "player": "Ray Davis",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 9,
+        "acceleration_delay": 4,
+        "hitting_power": 80,
+        "special": 15
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "WR1",
+      "player": "DJ Moore",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 48,
+        "special": 15
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "WR2",
+      "player": "Khalil Shakir",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 44,
+        "special": 15
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "TE",
+      "player": "Dalton Kincaid",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 62,
+        "special": 14
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "OL1",
+      "player": "Dion Dawkins",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 90
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "OL2",
+      "player": "Spencer Brown",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 84
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "OL3",
+      "player": "Connor McGovern",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 82
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "OL4",
+      "player": "O'Cyrus Torrence",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "DL1",
+      "player": "Ed Oliver",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 15,
+        "acceleration_delay": 8,
+        "hitting_power": 74
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "DL2",
+      "player": "Deone Walker",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 12,
+        "acceleration_delay": 9,
+        "hitting_power": 68
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "DL3",
+      "player": "T.J. Sanders",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 13,
+        "acceleration_delay": 9,
+        "hitting_power": 59
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "LB1",
+      "player": "Greg Rousseau",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 17,
+        "acceleration_delay": 8,
+        "hitting_power": 79
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "LB2",
+      "player": "Bradley Chubb",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 8,
+        "hitting_power": 74
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "LB3",
+      "player": "Terrel Bernard",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 68
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "LB4",
+      "player": "Dorian Williams",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 15,
+        "acceleration_delay": 9,
+        "hitting_power": 62
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "DB1",
+      "player": "Christian Benford",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 17,
+        "acceleration_delay": 8,
+        "hitting_power": 70
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "DB2",
+      "player": "Amani Hooker",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 9,
+        "hitting_power": 66
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "KR",
+      "player": "Greg Dortch",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 56
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "K",
+      "player": "Tyler Bass",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 9
+      }
+    },
+    {
+      "team": "BUF",
+      "role": "P",
+      "player": "Tommy Doman Jr.",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 11,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 10
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "QB",
+      "player": "Trevor Lawrence",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 7,
+        "acceleration_delay": 2,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "RB1",
+      "player": "Bhayshul Tuten",
+      "ratings": {
+        "initial_speed": 5,
+        "maximum_speed": 13,
+        "acceleration_delay": 2,
+        "hitting_power": 80,
+        "special": 14
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "RB2",
+      "player": "Chris Rodriguez Jr.",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 8,
+        "acceleration_delay": 4,
+        "hitting_power": 96,
+        "special": 14
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "WR1",
+      "player": "Parker Washington",
+      "ratings": {
+        "initial_speed": 5,
+        "maximum_speed": 11,
+        "acceleration_delay": 2,
+        "hitting_power": 64,
+        "special": 14
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "WR2",
+      "player": "Travis Hunter",
+      "ratings": {
+        "initial_speed": 6,
+        "maximum_speed": 12,
+        "acceleration_delay": 1,
+        "hitting_power": 64,
+        "special": 14
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "TE",
+      "player": "Brenton Strange",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 64,
+        "special": 14
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "OL1",
+      "player": "Anton Harrison",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 76
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "OL2",
+      "player": "Cole Van Lanen",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 76
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "OL3",
+      "player": "Ezra Cleveland",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 76
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "OL4",
+      "player": "Robert Hainsey",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 68
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "DL1",
+      "player": "Jordan Davis",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 13,
+        "acceleration_delay": 8,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "DL2",
+      "player": "Arik Armstead",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 14,
+        "acceleration_delay": 8,
+        "hitting_power": 68
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "DL3",
+      "player": "DaVon Hamilton",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 13,
+        "acceleration_delay": 9,
+        "hitting_power": 66
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "LB1",
+      "player": "Josh Hines-Allen",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "LB2",
+      "player": "Travon Walker",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "LB3",
+      "player": "Foyesade Oluokun",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 79
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "LB4",
+      "player": "Ventrell Miller",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 77
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "DB1",
+      "player": "Jessie Bates III",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 76
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "DB2",
+      "player": "Travis Hunter",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 69
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "KR",
+      "player": "Ameer Abdullah",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 56
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "K",
+      "player": "Cam Little",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 10
+      }
+    },
+    {
+      "team": "JAX",
+      "role": "P",
+      "player": "Logan Cooke",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 13
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "QB",
+      "player": "Geno Smith",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 6,
+        "acceleration_delay": 4,
+        "hitting_power": 48
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "RB1",
+      "player": "Breece Hall",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 11,
+        "acceleration_delay": 3,
+        "hitting_power": 80,
+        "special": 11
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "RB2",
+      "player": "Braelon Allen",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 9,
+        "acceleration_delay": 4,
+        "hitting_power": 80,
+        "special": 11
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "WR1",
+      "player": "Garrett Wilson",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 10,
+        "acceleration_delay": 2,
+        "hitting_power": 44,
+        "special": 11
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "WR2",
+      "player": "Adonai Mitchell",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 10,
+        "acceleration_delay": 4,
+        "hitting_power": 40,
+        "special": 11
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "TE",
+      "player": "Kenyon Sadiq",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 12,
+        "acceleration_delay": 3,
+        "hitting_power": 62,
+        "special": 11
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "OL1",
+      "player": "Armand Membou",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 88
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "OL2",
+      "player": "Olu Fashanu",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "OL3",
+      "player": "Joe Tippmann",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 82
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "OL4",
+      "player": "Dylan Parham",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 84
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "DL1",
+      "player": "T'Vondre Sweat",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 12,
+        "acceleration_delay": 9,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "DL2",
+      "player": "Harrison Phillips",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 12,
+        "acceleration_delay": 9,
+        "hitting_power": 64
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "DL3",
+      "player": "David Onyemata",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 13,
+        "acceleration_delay": 9,
+        "hitting_power": 64
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "LB1",
+      "player": "David Bailey",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "LB2",
+      "player": "Will McDonald IV",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 17,
+        "acceleration_delay": 8,
+        "hitting_power": 66
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "LB3",
+      "player": "Demario Davis",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 8,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "LB4",
+      "player": "Jamien Sherwood",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 15,
+        "acceleration_delay": 8,
+        "hitting_power": 70
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "DB1",
+      "player": "Minkah Fitzpatrick",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 72
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "DB2",
+      "player": "Brandon Stephens",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 16,
+        "acceleration_delay": 9,
+        "hitting_power": 53
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "KR",
+      "player": "Kene Nwangwu",
+      "ratings": {
+        "initial_speed": 5,
+        "maximum_speed": 12,
+        "acceleration_delay": 3,
+        "hitting_power": 57
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "K",
+      "player": "Jason Sanders",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 9
+      }
+    },
+    {
+      "team": "NYJ",
+      "role": "P",
+      "player": "Austin McNamara",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 11
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "QB",
+      "player": "Joe Burrow",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 48
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "RB1",
+      "player": "Chase Brown",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 10,
+        "acceleration_delay": 2,
+        "hitting_power": 64,
+        "special": 12
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "RB2",
+      "player": "Samaje Perine",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 4,
+        "hitting_power": 80,
+        "special": 12
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "WR1",
+      "player": "Ja'Marr Chase",
+      "ratings": {
+        "initial_speed": 5,
+        "maximum_speed": 12,
+        "acceleration_delay": 2,
+        "hitting_power": 64,
+        "special": 12
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "WR2",
+      "player": "Tee Higgins",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 10,
+        "acceleration_delay": 3,
+        "hitting_power": 56,
+        "special": 12
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "TE",
+      "player": "Mike Gesicki",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 56,
+        "special": 12
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "OL1",
+      "player": "Orlando Brown Jr.",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 84
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "OL2",
+      "player": "Amarius Mims",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 92
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "OL3",
+      "player": "Ted Karras",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 76
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "OL4",
+      "player": "Dalton Risner",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 72
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "DL1",
+      "player": "Dexter Lawrence II",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 8,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "DL2",
+      "player": "Jonathan Allen",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 14,
+        "acceleration_delay": 9,
+        "hitting_power": 70
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "DL3",
+      "player": "B.J. Hill",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 13,
+        "acceleration_delay": 9,
+        "hitting_power": 66
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "LB1",
+      "player": "Boye Mafe",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 78
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "LB2",
+      "player": "Myles Murphy",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 9,
+        "hitting_power": 59
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "LB3",
+      "player": "Demetrius Knight Jr.",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 14,
+        "acceleration_delay": 9,
+        "hitting_power": 66
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "LB4",
+      "player": "Barrett Carter",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 15,
+        "acceleration_delay": 9,
+        "hitting_power": 58
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "DB1",
+      "player": "DJ Turner II",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 8,
+        "hitting_power": 58
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "DB2",
+      "player": "Bryan Cook",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 9,
+        "hitting_power": 69
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "KR",
+      "player": "Dohnte Meyers",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 56
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "K",
+      "player": "Evan McPherson",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 9
+      }
+    },
+    {
+      "team": "CIN",
+      "role": "P",
+      "player": "Ryan Rehkow",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 12
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "QB",
+      "player": "Lamar Jackson",
+      "ratings": {
+        "initial_speed": 5,
+        "maximum_speed": 10,
+        "acceleration_delay": 1,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "RB1",
+      "player": "Derrick Henry",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 12,
+        "acceleration_delay": 2,
+        "hitting_power": 120,
+        "special": 13
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "RB2",
+      "player": "Justice Hill",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 10,
+        "acceleration_delay": 2,
+        "hitting_power": 56,
+        "special": 13
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "WR1",
+      "player": "Zay Flowers",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 11,
+        "acceleration_delay": 2,
+        "hitting_power": 40,
+        "special": 13
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "WR2",
+      "player": "Rashod Bateman",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 44,
+        "special": 13
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "TE",
+      "player": "Mark Andrews",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 68,
+        "special": 13
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "OL1",
+      "player": "Ronnie Stanley",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 86
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "OL2",
+      "player": "Cam Jurgens",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 82
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "OL3",
+      "player": "Roger Rosengarten",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 78
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "OL4",
+      "player": "Vega Ioane",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "DL1",
+      "player": "Nnamdi Madubuike",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 7,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "DL2",
+      "player": "Travis Jones",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 13,
+        "acceleration_delay": 9,
+        "hitting_power": 78
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "DL3",
+      "player": "Calais Campbell",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 12,
+        "acceleration_delay": 9,
+        "hitting_power": 73
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "LB1",
+      "player": "Trey Hendrickson",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 17,
+        "acceleration_delay": 7,
+        "hitting_power": 82
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "LB2",
+      "player": "Roquan Smith",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 86
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "LB3",
+      "player": "Mike Green",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 17,
+        "acceleration_delay": 8,
+        "hitting_power": 70
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "LB4",
+      "player": "Trenton Simpson",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 15,
+        "acceleration_delay": 9,
+        "hitting_power": 59
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "DB1",
+      "player": "Kyle Hamilton",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "DB2",
+      "player": "Nate Wiggins",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 8,
+        "hitting_power": 57
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "KR",
+      "player": "Devontez Walker",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 10,
+        "acceleration_delay": 3,
+        "hitting_power": 56
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "K",
+      "player": "Tyler Loop",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 11,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 7
+      }
+    },
+    {
+      "team": "BAL",
+      "role": "P",
+      "player": "Ryan Eckley",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 11
+      }
+    },
+    {
+      "team": "SF",
+      "role": "QB",
+      "player": "Brock Purdy",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 48
+      }
+    },
+    {
+      "team": "SF",
+      "role": "RB1",
+      "player": "Christian McCaffrey",
+      "ratings": {
+        "initial_speed": 5,
+        "maximum_speed": 11,
+        "acceleration_delay": 1,
+        "hitting_power": 88,
+        "special": 11
+      }
+    },
+    {
+      "team": "SF",
+      "role": "RB2",
+      "player": "Kaelon Black",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 9,
+        "acceleration_delay": 4,
+        "hitting_power": 64,
+        "special": 11
+      }
+    },
+    {
+      "team": "SF",
+      "role": "WR1",
+      "player": "Mike Evans",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 4,
+        "hitting_power": 64,
+        "special": 11
+      }
+    },
+    {
+      "team": "SF",
+      "role": "WR2",
+      "player": "Deebo Samuel Sr.",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 80,
+        "special": 11
+      }
+    },
+    {
+      "team": "SF",
+      "role": "TE",
+      "player": "George Kittle",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 12,
+        "acceleration_delay": 3,
+        "hitting_power": 72,
+        "special": 11
+      }
+    },
+    {
+      "team": "SF",
+      "role": "OL1",
+      "player": "Trent Williams",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 96
+      }
+    },
+    {
+      "team": "SF",
+      "role": "OL2",
+      "player": "Colton McKivitz",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "SF",
+      "role": "OL3",
+      "player": "Dominick Puni",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 84
+      }
+    },
+    {
+      "team": "SF",
+      "role": "OL4",
+      "player": "Jake Brendel",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 72
+      }
+    },
+    {
+      "team": "SF",
+      "role": "DL1",
+      "player": "DeForest Buckner",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 8,
+        "hitting_power": 81
+      }
+    },
+    {
+      "team": "SF",
+      "role": "DL2",
+      "player": "Osa Odighizuwa",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 15,
+        "acceleration_delay": 8,
+        "hitting_power": 70
+      }
+    },
+    {
+      "team": "SF",
+      "role": "DL3",
+      "player": "Keion White",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 14,
+        "acceleration_delay": 9,
+        "hitting_power": 64
+      }
+    },
+    {
+      "team": "SF",
+      "role": "LB1",
+      "player": "Nick Bosa",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 84
+      }
+    },
+    {
+      "team": "SF",
+      "role": "LB2",
+      "player": "Fred Warner",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 17,
+        "acceleration_delay": 7,
+        "hitting_power": 86
+      }
+    },
+    {
+      "team": "SF",
+      "role": "LB3",
+      "player": "Dre Greenlaw",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 79
+      }
+    },
+    {
+      "team": "SF",
+      "role": "LB4",
+      "player": "Mykel Williams",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 69
+      }
+    },
+    {
+      "team": "SF",
+      "role": "DB1",
+      "player": "Deommodore Lenoir",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 17,
+        "acceleration_delay": 8,
+        "hitting_power": 73
+      }
+    },
+    {
+      "team": "SF",
+      "role": "DB2",
+      "player": "Renardo Green",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 61
+      }
+    },
+    {
+      "team": "SF",
+      "role": "KR",
+      "player": "Jacob Cowing",
+      "ratings": {
+        "initial_speed": 5,
+        "maximum_speed": 11,
+        "acceleration_delay": 3,
+        "hitting_power": 56
+      }
+    },
+    {
+      "team": "SF",
+      "role": "K",
+      "player": "Eddy Piñeiro",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 11,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 7
+      }
+    },
+    {
+      "team": "SF",
+      "role": "P",
+      "player": "Corliss Waitman",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 11
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "QB",
+      "player": "Sam Darnold",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 64
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "RB1",
+      "player": "Zach Charbonnet",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 9,
+        "acceleration_delay": 4,
+        "hitting_power": 80,
+        "special": 12
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "RB2",
+      "player": "Jadarian Price",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 10,
+        "acceleration_delay": 3,
+        "hitting_power": 64,
+        "special": 12
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "WR1",
+      "player": "Jaxon Smith-Njigba",
+      "ratings": {
+        "initial_speed": 5,
+        "maximum_speed": 12,
+        "acceleration_delay": 1,
+        "hitting_power": 64,
+        "special": 12
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "WR2",
+      "player": "Cooper Kupp",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 4,
+        "hitting_power": 44,
+        "special": 13
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "TE",
+      "player": "AJ Barner",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 66,
+        "special": 12
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "OL1",
+      "player": "Quenton Nelson",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 96
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "OL2",
+      "player": "Charles Cross",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 86
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "OL3",
+      "player": "Abraham Lucas",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 82
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "OL4",
+      "player": "Grey Zabel",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 84
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "DL1",
+      "player": "Leonard Williams",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 7,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "DL2",
+      "player": "Byron Murphy II",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 7,
+        "hitting_power": 78
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "DL3",
+      "player": "Jarran Reed",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 13,
+        "acceleration_delay": 9,
+        "hitting_power": 67
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "LB1",
+      "player": "DeMarcus Lawrence",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 8,
+        "hitting_power": 76
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "LB2",
+      "player": "Ernest Jones IV",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 17,
+        "acceleration_delay": 8,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "LB3",
+      "player": "Derick Hall",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 68
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "LB4",
+      "player": "Uchenna Nwosu",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 73
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "DB1",
+      "player": "Devon Witherspoon",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 78
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "DB2",
+      "player": "Nick Emmanwori",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 8,
+        "hitting_power": 79
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "KR",
+      "player": "Rashid Shaheed",
+      "ratings": {
+        "initial_speed": 5,
+        "maximum_speed": 12,
+        "acceleration_delay": 3,
+        "hitting_power": 56
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "K",
+      "player": "Jason Myers",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 8
+      }
+    },
+    {
+      "team": "SEA",
+      "role": "P",
+      "player": "Michael Dickson",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 12
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "QB",
+      "player": "Caleb Williams",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 64
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "RB1",
+      "player": "D'Andre Swift",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 10,
+        "acceleration_delay": 2,
+        "hitting_power": 56,
+        "special": 14
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "RB2",
+      "player": "Kyle Monangai",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 80,
+        "special": 14
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "WR1",
+      "player": "Rome Odunze",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 10,
+        "acceleration_delay": 3,
+        "hitting_power": 56,
+        "special": 14
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "WR2",
+      "player": "Luther Burden III",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 11,
+        "acceleration_delay": 2,
+        "hitting_power": 48,
+        "special": 14
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "TE",
+      "player": "Colston Loveland",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 62,
+        "special": 14
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "OL1",
+      "player": "Joe Thuney",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 94
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "OL2",
+      "player": "Darnell Wright",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 94
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "OL3",
+      "player": "Jonah Jackson",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 86
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "OL4",
+      "player": "Garrett Bradbury",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 68
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "DL1",
+      "player": "Jeffery Simmons",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 7,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "DL2",
+      "player": "Grady Jarrett",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 13,
+        "acceleration_delay": 9,
+        "hitting_power": 66
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "DL3",
+      "player": "Shemar Turner",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 14,
+        "acceleration_delay": 9,
+        "hitting_power": 61
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "LB1",
+      "player": "Montez Sweat",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 17,
+        "acceleration_delay": 8,
+        "hitting_power": 79
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "LB2",
+      "player": "T.J. Edwards",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 14,
+        "acceleration_delay": 8,
+        "hitting_power": 79
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "LB3",
+      "player": "Devin Bush",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 73
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "LB4",
+      "player": "Austin Booker",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 15,
+        "acceleration_delay": 9,
+        "hitting_power": 60
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "DB1",
+      "player": "Jaylon Johnson",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 17,
+        "acceleration_delay": 8,
+        "hitting_power": 69
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "DB2",
+      "player": "Kyler Gordon",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 17,
+        "acceleration_delay": 8,
+        "hitting_power": 71
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "KR",
+      "player": "Zavion Thomas",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 11,
+        "acceleration_delay": 3,
+        "hitting_power": 56
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "K",
+      "player": "Cairo Santos",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 11,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 7
+      }
+    },
+    {
+      "team": "CHI",
+      "role": "P",
+      "player": "Tory Taylor",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 12
+      }
+    },
+    {
+      "team": "DET",
+      "role": "QB",
+      "player": "Jared Goff",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 4,
+        "acceleration_delay": 5,
+        "hitting_power": 32
+      }
+    },
+    {
+      "team": "DET",
+      "role": "RB1",
+      "player": "Jahmyr Gibbs",
+      "ratings": {
+        "initial_speed": 6,
+        "maximum_speed": 14,
+        "acceleration_delay": 1,
+        "hitting_power": 64,
+        "special": 11
+      }
+    },
+    {
+      "team": "DET",
+      "role": "RB2",
+      "player": "Sione Vaki",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 8,
+        "acceleration_delay": 4,
+        "hitting_power": 72,
+        "special": 12
+      }
+    },
+    {
+      "team": "DET",
+      "role": "WR1",
+      "player": "Amon-Ra St. Brown",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 10,
+        "acceleration_delay": 2,
+        "hitting_power": 56,
+        "special": 11
+      }
+    },
+    {
+      "team": "DET",
+      "role": "WR2",
+      "player": "Jameson Williams",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 13,
+        "acceleration_delay": 2,
+        "hitting_power": 40,
+        "special": 11
+      }
+    },
+    {
+      "team": "DET",
+      "role": "TE",
+      "player": "Sam LaPorta",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 66,
+        "special": 11
+      }
+    },
+    {
+      "team": "DET",
+      "role": "OL1",
+      "player": "Penei Sewell",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 110
+      }
+    },
+    {
+      "team": "DET",
+      "role": "OL2",
+      "player": "Tate Ratledge",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 84
+      }
+    },
+    {
+      "team": "DET",
+      "role": "OL3",
+      "player": "Blake Miller",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 76
+      }
+    },
+    {
+      "team": "DET",
+      "role": "OL4",
+      "player": "Christian Mahogany",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 84
+      }
+    },
+    {
+      "team": "DET",
+      "role": "DL1",
+      "player": "Alim McNeill",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 14,
+        "acceleration_delay": 8,
+        "hitting_power": 74
+      }
+    },
+    {
+      "team": "DET",
+      "role": "DL2",
+      "player": "Tyleik Williams",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 12,
+        "acceleration_delay": 9,
+        "hitting_power": 66
+      }
+    },
+    {
+      "team": "DET",
+      "role": "DL3",
+      "player": "Levi Onwuzurike",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 12,
+        "acceleration_delay": 9,
+        "hitting_power": 59
+      }
+    },
+    {
+      "team": "DET",
+      "role": "LB1",
+      "player": "Aidan Hutchinson",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 20,
+        "acceleration_delay": 7,
+        "hitting_power": 86
+      }
+    },
+    {
+      "team": "DET",
+      "role": "LB2",
+      "player": "Jack Campbell",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 8,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "DET",
+      "role": "LB3",
+      "player": "Derrick Barnes",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 13,
+        "acceleration_delay": 9,
+        "hitting_power": 60
+      }
+    },
+    {
+      "team": "DET",
+      "role": "LB4",
+      "player": "Derrick Moore",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 9,
+        "hitting_power": 56
+      }
+    },
+    {
+      "team": "DET",
+      "role": "DB1",
+      "player": "Brian Branch",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "DET",
+      "role": "DB2",
+      "player": "Kerby Joseph",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 16,
+        "acceleration_delay": 9,
+        "hitting_power": 66
+      }
+    },
+    {
+      "team": "DET",
+      "role": "KR",
+      "player": "DeAndre Carter",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 56
+      }
+    },
+    {
+      "team": "DET",
+      "role": "K",
+      "player": "Jake Bates",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 9
+      }
+    },
+    {
+      "team": "DET",
+      "role": "P",
+      "player": "Jack Fox",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 14
+      }
+    },
+    {
+      "team": "GB",
+      "role": "QB",
+      "player": "Jordan Love",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 64
+      }
+    },
+    {
+      "team": "GB",
+      "role": "RB1",
+      "player": "Josh Jacobs",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 10,
+        "acceleration_delay": 3,
+        "hitting_power": 96,
+        "special": 14
+      }
+    },
+    {
+      "team": "GB",
+      "role": "RB2",
+      "player": "Kaleb Johnson",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 9,
+        "acceleration_delay": 4,
+        "hitting_power": 80,
+        "special": 14
+      }
+    },
+    {
+      "team": "GB",
+      "role": "WR1",
+      "player": "Christian Watson",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 12,
+        "acceleration_delay": 3,
+        "hitting_power": 48,
+        "special": 14
+      }
+    },
+    {
+      "team": "GB",
+      "role": "WR2",
+      "player": "Matthew Golden",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 13,
+        "acceleration_delay": 3,
+        "hitting_power": 40,
+        "special": 14
+      }
+    },
+    {
+      "team": "GB",
+      "role": "TE",
+      "player": "Tucker Kraft",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 72,
+        "special": 14
+      }
+    },
+    {
+      "team": "GB",
+      "role": "OL1",
+      "player": "Kevin Zeitler",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 88
+      }
+    },
+    {
+      "team": "GB",
+      "role": "OL2",
+      "player": "Sean Rhyan",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 78
+      }
+    },
+    {
+      "team": "GB",
+      "role": "OL3",
+      "player": "Jordan Morgan",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 74
+      }
+    },
+    {
+      "team": "GB",
+      "role": "OL4",
+      "player": "Anthony Belton",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 72
+      }
+    },
+    {
+      "team": "GB",
+      "role": "DL1",
+      "player": "Devonte Wyatt",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 8,
+        "hitting_power": 68
+      }
+    },
+    {
+      "team": "GB",
+      "role": "DL2",
+      "player": "Javon Hargrave",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 13,
+        "acceleration_delay": 9,
+        "hitting_power": 66
+      }
+    },
+    {
+      "team": "GB",
+      "role": "DL3",
+      "player": "Karl Brooks",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 14,
+        "acceleration_delay": 9,
+        "hitting_power": 64
+      }
+    },
+    {
+      "team": "GB",
+      "role": "LB1",
+      "player": "Micah Parsons",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 20,
+        "acceleration_delay": 7,
+        "hitting_power": 86
+      }
+    },
+    {
+      "team": "GB",
+      "role": "LB2",
+      "player": "Edgerrin Cooper",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 79
+      }
+    },
+    {
+      "team": "GB",
+      "role": "LB3",
+      "player": "Zaire Franklin",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 9,
+        "hitting_power": 79
+      }
+    },
+    {
+      "team": "GB",
+      "role": "LB4",
+      "player": "Lukas Van Ness",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 15,
+        "acceleration_delay": 9,
+        "hitting_power": 64
+      }
+    },
+    {
+      "team": "GB",
+      "role": "DB1",
+      "player": "Xavier McKinney",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 76
+      }
+    },
+    {
+      "team": "GB",
+      "role": "DB2",
+      "player": "Evan Williams",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 76
+      }
+    },
+    {
+      "team": "GB",
+      "role": "KR",
+      "player": "Bo Melton",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 11,
+        "acceleration_delay": 3,
+        "hitting_power": 56
+      }
+    },
+    {
+      "team": "GB",
+      "role": "K",
+      "player": "Trey Smack",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 11,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 6
+      }
+    },
+    {
+      "team": "GB",
+      "role": "P",
+      "player": "Daniel Whelan",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 13
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "QB",
+      "player": "Kirk Cousins",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 3,
+        "acceleration_delay": 7,
+        "hitting_power": 24
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "RB1",
+      "player": "Aaron Jones Sr.",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 10,
+        "acceleration_delay": 3,
+        "hitting_power": 64,
+        "special": 12
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "RB2",
+      "player": "Jordan Mason",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 9,
+        "acceleration_delay": 3,
+        "hitting_power": 88,
+        "special": 12
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "WR1",
+      "player": "Justin Jefferson",
+      "ratings": {
+        "initial_speed": 6,
+        "maximum_speed": 12,
+        "acceleration_delay": 1,
+        "hitting_power": 56,
+        "special": 12
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "WR2",
+      "player": "Jordan Addison",
+      "ratings": {
+        "initial_speed": 4,
+        "maximum_speed": 10,
+        "acceleration_delay": 2,
+        "hitting_power": 40,
+        "special": 12
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "TE",
+      "player": "T.J. Hockenson",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 66,
+        "special": 12
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "OL1",
+      "player": "Christian Darrisaw",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 8,
+        "acceleration_delay": 3,
+        "hitting_power": 92
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "OL2",
+      "player": "Brian O'Neill",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 86
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "OL3",
+      "player": "Will Fries",
+      "ratings": {
+        "initial_speed": 0,
+        "maximum_speed": 6,
+        "acceleration_delay": 3,
+        "hitting_power": 84
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "OL4",
+      "player": "Donovan Jackson",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 7,
+        "acceleration_delay": 3,
+        "hitting_power": 82
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "DL1",
+      "player": "Jalen Redmond",
+      "ratings": {
+        "initial_speed": 2,
+        "maximum_speed": 16,
+        "acceleration_delay": 7,
+        "hitting_power": 80
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "DL2",
+      "player": "Levi Drake Rodriguez",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 14,
+        "acceleration_delay": 8,
+        "hitting_power": 65
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "DL3",
+      "player": "Caleb Banks",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 14,
+        "acceleration_delay": 8,
+        "hitting_power": 75
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "LB1",
+      "player": "Andrew Van Ginkel",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 20,
+        "acceleration_delay": 7,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "LB2",
+      "player": "Blake Cashman",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 83
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "LB3",
+      "player": "Dallas Turner",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 76
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "LB4",
+      "player": "Eric Wilson",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 8,
+        "hitting_power": 73
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "DB1",
+      "player": "Byron Murphy Jr.",
+      "ratings": {
+        "initial_speed": 3,
+        "maximum_speed": 18,
+        "acceleration_delay": 7,
+        "hitting_power": 72
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "DB2",
+      "player": "Harrison Smith",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 15,
+        "acceleration_delay": 8,
+        "hitting_power": 79
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "KR",
+      "player": "Myles Price",
+      "ratings": {
+        "initial_speed": 5,
+        "maximum_speed": 11,
+        "acceleration_delay": 3,
+        "hitting_power": 56
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "K",
+      "player": "Will Reichard",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 9
+      }
+    },
+    {
+      "team": "MIN",
+      "role": "P",
+      "player": "Brett Thorson",
+      "ratings": {
+        "initial_speed": 1,
+        "maximum_speed": 12,
+        "acceleration_delay": 10,
+        "hitting_power": 16,
+        "special": 12
+      }
+    }
+  ]
+}

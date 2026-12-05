@@ -56,6 +56,11 @@ emu.addEventCallback(graphics,emu.eventType.endFrame)
     return {'disabled_checksum':values[0],'enabled_checksum':values[1]}
 
 def selftest(home,bundle,manifest,base=None):
+    frontend=manifest.get('frontend_assets',{})
+    if frontend:
+        for name,expected in frontend.items():
+            path=resource_root()/'phase14'/name
+            if not path.is_file() or digest(path.read_bytes())!=expected:raise RuntimeError('Presentation assets failed verification')
     exe,rom,runtime=prepare(home,bundle,manifest,base)
     store=SettingsStore(home);v=store.load();v.update(fullscreen=True,volume=42,integer_scale=False)
     store.save(v)
@@ -71,7 +76,7 @@ def selftest(home,bundle,manifest,base=None):
     if r.returncode!=0:raise RuntimeError(f'MesenCE headless gameplay check failed ({r.returncode})')
     graphics=headless_graphics(exe,runtime,rom,home)
     phase12=None
-    if 'runtime/phase12/playbooks.bin' in manifest['files']:
+    if 'runtime/phase12/playbooks.bin' in manifest['files'] or manifest.get('derive_playbooks'):
         from app.phase12.session import prepare_session
         from app.phase12.startup import local_startup
         match,_,config,_=prepare_session(home,rom,runtime,'DEN',3,'JAX',5,'local',manifest['graphics_manifest_sha256'])
@@ -92,8 +97,8 @@ def selftest(home,bundle,manifest,base=None):
         if not tcl_version.startswith('8.6.'):raise RuntimeError('Bundled Tcl runtime is unavailable')
         import asyncio
         from app.phase13.selftest import selftest_online
-        phase13=asyncio.run(selftest_online(home,bundle,manifest))
-    return {'phase13':phase13,'phase12':phase12,'status':'passed','application_version':APP_VERSION,'game_version':GAME_VERSION,'rom_sha256':digest(rom.read_bytes()),
+        phase13=asyncio.run(selftest_online(home,bundle,manifest,base))
+    return {'frontend_assets_verified':len(frontend),'phase13':phase13,'phase12':phase12,'status':'passed','application_version':APP_VERSION,'game_version':GAME_VERSION,'rom_sha256':digest(rom.read_bytes()),
             'emulator_exit':r.returncode,'graphics_frame_checksums':graphics,'profile':str(home)}
 
 def main():

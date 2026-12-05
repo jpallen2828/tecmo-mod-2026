@@ -5,21 +5,82 @@ import threading
 import time
 import tkinter as tk
 from tkinter import filedialog,messagebox,ttk
-from .core import APP_VERSION,GAME_VERSION,ROM_SHA,SettingsStore,GameSession,ResourceError,prepare,resource_root,translate_settings
+from .core import APP_VERSION,GAME_VERSION,ROM_SHA,SettingsStore,GameSession,ResourceError,prepare,resource_root,translate_settings,needs_controller_onboarding,runtime_settings_path,requires_original_import
 
-NAVY='#08182d'; PANEL='#102945'; ORANGE='#f47721'; WHITE='#f6f8fc'; MUTED='#abc0d2'
+NAVY='#081522'; PANEL='#152b43'; ORANGE='#fa7b24'; WHITE='#ffffff'; MUTED='#aabbcd'
+
+def initial_window_size(screen_width,screen_height):
+    """Use a taller normal window while keeping it within typical displays."""
+    return min(1440,max(900,screen_width-80)),min(1120,max(600,screen_height-80))
 
 class Application:
     def __init__(self,home,manifest,bundle):
-        self.home=home;self.manifest=manifest;self.bundle=bundle;self.store=SettingsStore(home)
-        self.settings=self.store.load();self.session=GameSession(lockfile=home/'game-session.lock');self.resources=None;self.busy=False;self.modal=False
-        self.root=tk.Tk();self.root.title('Tecmo Mod 2026');self.root.configure(bg=NAVY);self.root.geometry('940x720');self.root.minsize(720,560)
+        self.home=home;self.manifest=manifest;self.bundle=bundle;self.store=SettingsStore(home);self.configuring=False;self.back_action=None
+        marker=home/'first-run.json';pending=home/'first-run-pending.json'
+        self.new_install=needs_controller_onboarding(home,self.store.path)
+        if self.new_install:
+            from .core import atomic_write
+            atomic_write(pending,b'{"controller_setup":"pending","version":2}\n')
+        self.settings=self.store.load();self.session=GameSession(lockfile=home/'game-session.lock');self.resources=None;self.busy=False;self.modal=False;self.closing=False
+        self.root=tk.Tk();self.root.title('Tecmo Mod 2026');self.root.configure(bg=NAVY);width,height=initial_window_size(self.root.winfo_screenwidth(),self.root.winfo_screenheight());self.root.geometry(f'{width}x{height}');self.root.minsize(900,600)
+        self.root.bind('<Escape>',self.escape_fullscreen)
+        self.presentation_scale=1.0
+        style=ttk.Style(self.root);style.theme_use('clam');style.configure('TCombobox',fieldbackground=PANEL,background=PANEL,foreground=WHITE,arrowcolor=ORANGE,selectbackground=PANEL,selectforeground=WHITE)
         try:self.root.iconbitmap(str(resource_root()/'app.ico'))
         except tk.TclError:pass
-        self.root.protocol('WM_DELETE_WINDOW',self.close);self.root.bind('<Up>',lambda e:self.move(-1) if not isinstance(e.widget,ttk.Combobox) else None);self.root.bind('<Down>',lambda e:self.move(1) if not isinstance(e.widget,ttk.Combobox) else None);self.root.bind('<Return>',lambda e:self.activate() if not isinstance(e.widget,ttk.Combobox) else None)
-        self.selected=0;self.menu_buttons=[];self.gamepad_last=0;self.xinput=self.load_xinput();self.render_main()
-        if self.store.warning:self.status.set(self.store.warning)
+        self.root.protocol('WM_DELETE_WINDOW',self.close);self.root.bind('<Up>',lambda e:self.move(-1) if not isinstance(e.widget,ttk.Combobox) else None);self.root.bind('<Down>',lambda e:self.move(1) if not isinstance(e.widget,ttk.Combobox) else None);self.root.bind('<Return>',lambda e:self.activate() if not isinstance(e.widget,(ttk.Combobox,tk.Entry)) else None)
+        from app.phase14.input import WinMMInput
+        self.generic_gamepad=WinMMInput(runtime_settings_path(self.home,self.manifest))
+        self.selected=0;self.menu_buttons=[];self.gamepad_last=0;self.xinput=self.load_xinput();self.render_splash()
         self.root.after(100,self.poll_gamepad)
+
+    def escape_fullscreen(self,event=None):
+        if self.back_action:self.back_action()
+    def render_splash(self):
+        self.modal=True;self.clear();self.root.configure(bg=NAVY)
+        f=tk.Frame(self.root,bg=NAVY);f.place(relx=.5,rely=.5,anchor='center')
+        try:
+            from app.phase14.matchup import image
+            self._splash=image(self,'emblem-512.png',(240,240));tk.Label(f,image=self._splash,bg=NAVY).pack()
+        except (OSError,ValueError):pass
+        self.label(f,'TECMO MOD',32,weight='bold').pack(pady=(15,0));self.label(f,'2026 EDITION',14,ORANGE,weight='bold').pack()
+        self.root.after(700,self.finish_splash)
+    def finish_splash(self):
+        if self.manifest.get('profile')=='public' and requires_original_import(self.home,self.manifest):
+            self.begin_original_import();return
+        self.finish_onboarding()
+    def finish_onboarding(self):
+        if self.new_install and not (self.home/'first-run.json').exists():self.render_welcome()
+        else:self.render_main()
+    def begin_original_import(self):
+        messagebox.showinfo('Original game required','Choose your lawfully obtained Tecmo Bowl (USA) PRG0 ROM. The original file will not be changed.')
+        selected=filedialog.askopenfilename(title='Choose your original Tecmo Bowl (USA) ROM',filetypes=[('NES ROM','*.nes'),('All files','*.*')])
+        if not selected:self.render_main();return
+        from pathlib import Path
+        self.modal=True
+        def task():
+            try:
+                result=prepare(self.home,self.bundle,self.manifest,Path(selected))
+                if not self.closing:self.root.after(0,lambda:self.original_import_finished(result))
+            except Exception as exc:
+                msg=str(exc)
+                if not self.closing:self.root.after(0,lambda:self.original_import_failed(msg))
+        threading.Thread(target=task,daemon=True).start()
+    def original_import_finished(self,result):
+        self.resources=result;self.finish_onboarding()
+    def original_import_failed(self,msg):
+        self.render_main();messagebox.showerror('Could not import original game',msg)
+    def render_welcome(self):
+        self.modal=False;self.clear();self.selected=0;self.back_action=None
+        f=tk.Frame(self.root,bg=NAVY);f.pack(expand=True,fill='both',padx=70,pady=50)
+        self.label(f,'WELCOME TO TECMO MOD 2026',28,weight='bold').pack(pady=20)
+        self.label(f,'Set up your controllers now, or skip and configure them later in Settings.',14,MUTED,wraplength=800).pack(pady=15)
+        def skip():
+            from .core import atomic_write
+            atomic_write(self.home/'first-run.json',b'{"controller_setup":"skipped"}\n');self.new_install=False;self.render_main()
+        for text,action in [('CONFIGURE CONTROLLERS',lambda:self.start_game(True)),('SKIP FOR NOW',skip)]:
+            b=self.button(f,text,action);b.pack(fill='x',pady=5);self.menu_buttons.append(b)
+        self.highlight()
 
     def clear(self):
         for widget in self.root.winfo_children():widget.destroy()
@@ -29,26 +90,41 @@ class Application:
         return tk.Label(parent,text=text,bg=kw.pop('bg',NAVY),fg=color,font=('Segoe UI',size,kw.pop('weight','normal')),**kw)
 
     def button(self,parent,text,callback):
-        return tk.Button(parent,text=text,command=callback,bg=PANEL,fg=WHITE,activebackground=ORANGE,activeforeground=NAVY,
+        def activate():
+            self.play_menu_sound('confirm');callback()
+        return tk.Button(parent,text=text,command=activate,bg=PANEL,fg=WHITE,activebackground=ORANGE,activeforeground=NAVY,
                          relief='flat',bd=0,cursor='hand2',font=('Segoe UI',14,'bold'),padx=18,pady=10,takefocus=True)
 
+    def play_menu_sound(self,name):
+        if not self.settings.get('menu_sounds',True):return
+        try:
+            import winsound
+            path=resource_root()/'phase14'/'sounds'/(name+'.wav')
+            if path.is_file():winsound.PlaySound(str(path),winsound.SND_FILENAME|winsound.SND_ASYNC|winsound.SND_NODEFAULT)
+        except (OSError,ImportError,RuntimeError):pass
+
     def render_main(self):
-        self.modal=False;self.clear();self.selected=0
+        self.modal=False;self.clear();self.selected=0;self.back_action=None
         outer=tk.Frame(self.root,bg=NAVY);outer.pack(fill='both',expand=True,padx=40,pady=20)
-        self.label(outer,'TECMO MOD',34,weight='bold').pack(pady=(15,0))
-        self.label(outer,'2 0 2 6   E D I T I O N',13,ORANGE,weight='bold').pack(pady=(0,20))
-        tk.Frame(outer,bg=ORANGE,height=3).pack(fill='x',padx=60,pady=(0,20))
-        menu=tk.Frame(outer,bg=NAVY);menu.pack(fill='both',expand=True,padx=60)
-        actions=[('PLAY GAME',self.render_play_modes),('ONLINE MULTIPLAYER',self.online),('SETTINGS',self.render_settings),('CREDITS',self.render_credits),('EXIT GAME',self.close)]
+        header=tk.Frame(outer,bg=NAVY);header.pack(fill='x',pady=(0,12))
+        try:
+            from app.phase14.matchup import image
+            self._main_logo=image(self,'emblem-512.png',(120,120));tk.Label(header,image=self._main_logo,bg=NAVY).pack(side='left',padx=(0,20))
+        except (OSError,ValueError):pass
+        identity=tk.Frame(header,bg=NAVY);identity.pack(side='left')
+        self.label(identity,'TECMO MOD',34,weight='bold').pack(anchor='w')
+        self.label(identity,'2026 EDITION  •  CLASSIC FOOTBALL. MODERN ERA.',12,ORANGE,weight='bold').pack(anchor='w')
+        tk.Frame(outer,bg=ORANGE,height=3).pack(fill='x',pady=(0,12))
+        menu=tk.Frame(outer,bg=NAVY);menu.pack(fill='both',expand=True)
+        actions=[('PLAY NOW',self.render_play_modes),('ONLINE MULTIPLAYER',self.online),('TOURNAMENT',lambda:self.start_game(False)),('SETTINGS',self.render_settings),('CONFIGURE CONTROLLERS',lambda:self.start_game(True)),('CREDITS',self.render_credits),('EXIT GAME',self.close)]
         for text,action in actions:
-            b=self.button(menu,text,action);b.pack(fill='x',pady=4);self.menu_buttons.append(b)
-        self.status=tk.StringVar(value='Ready  â€¢  Arrow keys / Enter  â€¢  Gamepad D-pad / A')
-        self.label(outer,'',10,MUTED,textvariable=self.status).pack(side='bottom',pady=(8,0))
-        self.highlight()
+            b=self.button(menu,text,action);b.configure(pady=9);b.pack(fill='x',pady=3);self.menu_buttons.append(b)
+        self.status=tk.StringVar(value='Arrow keys / Enter  •  Gamepad D-pad / A')
+        self.label(outer,'',10,MUTED,textvariable=self.status).pack(side='bottom',pady=(8,0));self.highlight()
 
     def move(self,n):
         if self.modal or not self.menu_buttons:return
-        self.selected=(self.selected+n)%len(self.menu_buttons);self.highlight()
+        self.selected=(self.selected+n)%len(self.menu_buttons);self.play_menu_sound('move');self.highlight()
     def focus_control(self,control):
         if control in self.menu_buttons:
             self.selected=self.menu_buttons.index(control);self.highlight()
@@ -65,11 +141,12 @@ class Application:
     def online(self):
         if not self.manifest.get('online_protocol'):
             messagebox.showinfo('Online multiplayer','Online multiplayer is planned for a future update.');return
-        self.modal=True;self.clear();self.selected=0
+        self.modal=False;self.clear();self.selected=0;self.back_action=self.render_main
         frame=tk.Frame(self.root,bg=NAVY);frame.pack(fill='both',expand=True,padx=60,pady=30)
         self.label(frame,'ONLINE MULTIPLAYER',23,weight='bold').pack(pady=15)
         for text,callback in (('HOST GAME',lambda:self.render_online('host')),('JOIN FRIEND',lambda:self.render_online('guest')),('BACK',self.render_main)):
-            self.button(frame,text,callback).pack(fill='x',pady=5)
+            button=self.button(frame,text,callback);button.pack(fill='x',pady=5);self.menu_buttons.append(button)
+        self.highlight()
 
     def render_online(self,role='guest'):
         from app.phase12.playbooks import BOOKS,TEAMS
@@ -82,34 +159,81 @@ class Application:
             roster=json.loads(raw)['entries']
         except (OSError,KeyError,ValueError,zipfile.BadZipFile) as exc:
             messagebox.showerror('Online multiplayer',str(exc));return
-        self.modal=True;self.clear();self.selected=0
+        self.modal=False;self.clear();self.selected=0;self.back_action=getattr(self,'online',self.render_main)
         f=tk.Frame(self.root,bg=NAVY);f.pack(fill='both',expand=True,padx=45,pady=15)
         self.label(f,'ONLINE MULTIPLAYER',23,weight='bold').pack(anchor='w')
         endpoint=self.manifest.get('online_endpoint')
         invite=tk.StringVar();team=tk.StringVar(value='DEN' if role=='host' else 'JAX');book=tk.StringVar();status=tk.StringVar(value='Connecting to online services...' if role=='host' else 'Enter your friend code.')
-        opponent=tk.StringVar(value='Opponent: waiting');invite_label=tk.StringVar(value='Friend code: —');personnel=tk.StringVar()
+        opponent=tk.StringVar(value='Opponent: waiting');invite_label=tk.StringVar(value='Friend code: —');personnel=tk.StringVar();online_offense=tk.StringVar();online_defense=tk.StringVar()
         if role=='guest':
             self.label(f,'FRIEND CODE',10,MUTED).pack(anchor='w',pady=(6,0))
-            tk.Entry(f,textvariable=invite,font=('Segoe UI',11)).pack(fill='x')
+            entry=tk.Entry(f,textvariable=invite,font=('Segoe UI',15),bg=PANEL,fg=WHITE,insertbackground=WHITE);entry.pack(fill='x')
+            def paste_code(event=None):
+                try:
+                    from app.phase14.model import clipboard_friend_code
+                    value=clipboard_friend_code(self.root.clipboard_get())
+                    if value:invite.set(value)
+                except (tk.TclError,ValueError):pass
+            entry.bind('<Button-1>',paste_code)
         self.label(f,'YOUR TEAM',10,MUTED).pack(anchor='w',pady=(4,0))
         team_combo=ttk.Combobox(f,textvariable=team,state='readonly',values=list(TEAMS),height=12,font=('Segoe UI',11));team_combo.pack(fill='x')
+        if self.manifest.get('frontend_assets'):
+            from app.phase14.matchup import image
+            from app.phase14.model import TEAM_ORDER,TEAM_NAMES
+            team_combo.pack_forget();team_grid=tk.Frame(f,bg=NAVY);team_grid.pack(fill='x');self._online_images=[]
+            for index,code in enumerate(TEAM_ORDER):
+                pic=image(self,'helmets/'+code+'.png',(65,38));self._online_images.append(pic)
+                def choose_team(value=code):
+                    team.set(value);team_changed()
+                card=self.button(team_grid,code,choose_team);card.configure(image=pic,compound='top',font=('Segoe UI',9,'bold'),padx=2,pady=1);card.grid(row=index//6,column=index%6,padx=2,pady=2,sticky='nsew');team_grid.columnconfigure(index%6,weight=1);self.menu_buttons.append(card)
         self.label(f,'YOUR PLAYBOOK',10,MUTED).pack(anchor='w',pady=(4,0))
-        book_combo=ttk.Combobox(f,textvariable=book,state='readonly',height=13,font=('Segoe UI',11));book_combo.pack(fill='x')
+        book_combo=ttk.Combobox(f,textvariable=book,state='readonly',height=13,font=('Segoe UI',11));book_combo.pack(fill='x');self.menu_buttons.append(book_combo)
+        diagram_labels=[]
+        if self.manifest.get('frontend_assets'):
+            diagram_row=tk.Frame(f,bg=NAVY);diagram_row.pack(fill='x',pady=2)
+            for _ in range(4):
+                item=tk.Label(diagram_row,bg=NAVY);item.pack(side='left',expand=True);diagram_labels.append(item)
         def book_label(i):
             return BOOKS[i]+' — '+('Dual RB • 2 run / 2 pass' if i==5 else ('1 run / 3 pass' if i in (1,7) else '2 run / 2 pass'))
         def set_books():
             values=['Recommended: '+book_label(DEFAULTS[team.get()])]+[book_label(i) for i in range(len(BOOKS))]
             book_combo.configure(values=values);book_combo.current(0)
-        set_books();self.label(f,'',10,MUTED,textvariable=personnel,wraplength=820,justify='left').pack(anchor='w',pady=(4,0));self.label(f,'',10,MUTED,textvariable=opponent).pack(anchor='w',pady=(3,0));self.label(f,'',10,MUTED,textvariable=invite_label).pack(anchor='w')
+        set_books();own_picture=None;opponent_picture=None
+        if self.manifest.get('frontend_assets'):
+            sides=tk.Frame(f,bg=NAVY);sides.pack(fill='x',pady=3)
+            own_panel=tk.Frame(sides,bg=PANEL);own_panel.pack(side='left',fill='both',expand=True,padx=(0,4))
+            other_panel=tk.Frame(sides,bg=PANEL);other_panel.pack(side='left',fill='both',expand=True,padx=(4,0))
+            self.label(own_panel,'YOU',10,ORANGE,weight='bold',bg=PANEL).pack(anchor='w',padx=6)
+            own_picture=tk.Label(own_panel,bg=PANEL);own_picture.pack(side='left',padx=4)
+            unit_columns=tk.Frame(own_panel,bg=PANEL);unit_columns.pack(side='left',fill='x',expand=True)
+            for heading,variable in (('OFFENSE',online_offense),('DEFENSE',online_defense)):
+                column=tk.Frame(unit_columns,bg=PANEL);column.pack(side='left',fill='both',expand=True,anchor='n')
+                self.label(column,heading,8,MUTED,weight='bold',bg=PANEL).pack(anchor='w')
+                self.label(column,'',8,WHITE,textvariable=variable,justify='left',anchor='nw',bg=PANEL).pack(anchor='nw')
+            self.label(other_panel,'FRIEND',10,ORANGE,weight='bold',bg=PANEL).pack(anchor='w',padx=6)
+            opponent_picture=tk.Label(other_panel,bg=PANEL);opponent_picture.pack(side='left',padx=4)
+            self.label(other_panel,'',10,WHITE,textvariable=opponent,wraplength=460,justify='left',bg=PANEL).pack(side='left',fill='x',expand=True)
+        else:
+            self.label(f,'',10,MUTED,textvariable=personnel,wraplength=820,justify='left').pack(anchor='w',pady=(4,0))
+            self.label(f,'',10,MUTED,textvariable=opponent).pack(anchor='w',pady=(3,0))
+        self.label(f,'',10,ORANGE,textvariable=invite_label).pack(anchor='w')
         self.label(f,'',10,ORANGE,textvariable=status,wraplength=820,justify='left').pack(anchor='w',pady=5)
         row=tk.Frame(f,bg=NAVY);row.pack(fill='x',pady=4)
         state={'controller':None,'role':None,'latest':None,'generation':object(),'playing':False,'connected':False,'invite':None,'team_touched':False,'last_error':None};generation=state['generation']
         def choice():
             index=book_combo.current();return DEFAULTS[team.get()] if index<=0 else index-1
         def update_personnel():
-            lookup={r['role']:r['player'] for r in roster if r['team']==team.get()}
-            if choice()==5:personnel.set(f"RB1 {lookup['RB1']} • RB2 {lookup['RB2']} • WR1 {lookup['WR1']} • WR2 {lookup['WR2']} sits")
-            else:personnel.set(f"RB1 {lookup['RB1']} • WR1 {lookup['WR1']} • WR2 {lookup['WR2']}")
+            from app.phase14.model import personnel_units
+            offense,defense=personnel_units(roster,team.get(),choice())
+            online_offense.set('\n'.join(f'{role}  {player}' for role,player in offense));online_defense.set('\n'.join(f'{role}  {player}' for role,player in defense))
+            personnel.set('OFFENSE\n'+online_offense.get()+'\n\nDEFENSE\n'+online_defense.get())
+            if diagram_labels:
+                from app.phase14.matchup import image
+                if own_picture is not None:
+                    self._online_own_helmet=image(self,'helmets/'+team.get()+'.png',(90,60));own_picture.configure(image=self._online_own_helmet)
+                self._online_diagrams=[]
+                for j,label in enumerate(diagram_labels):
+                    pic=image(self,f'plays/{choice():02}-{j}.png',(120,76));self._online_diagrams.append(pic);label.configure(image=pic)
         update_personnel()
         def selection_changed(event=None):
             update_personnel()
@@ -132,7 +256,7 @@ class Application:
         def back():
             state['generation']=None
             if state['controller']:state['controller'].cancel()
-            self.render_main()
+            self.online()
         def update(kind,data):
             if state['generation'] is not generation:return
             if kind=='status':status.set(data['message'])
@@ -146,7 +270,15 @@ class Application:
                     team.set(data['selection']['team']);set_books();book_combo.current(data['selection']['playbook']+1);update_personnel()
             elif kind=='state':
                 latest=data['state'];state['latest']=latest;other='guest' if state['role']=='host' else 'host';selection=latest['selections'].get(other)
-                opponent.set('Opponent: '+(selection['team']+' — '+book_label(selection['playbook']) if selection else 'waiting'))
+                if selection and self.manifest.get('frontend_assets'):
+                    from app.phase14.model import TEAM_NAMES,active_personnel
+                    other_role='host' if state['role']=='guest' else 'guest'
+                    ready_text='READY' if latest['ready'].get(other_role) else 'NOT READY'
+                    if opponent_picture is not None:
+                        from app.phase14.matchup import image
+                        self._online_other_helmet=image(self,'helmets/'+selection['team']+'.png',(90,60));opponent_picture.configure(image=self._online_other_helmet)
+                    opponent.set('OPPONENT: '+TEAM_NAMES[selection['team']]+'  •  '+book_label(selection['playbook'])+'  •  '+ready_text+'\n'+active_personnel(roster,selection['team'],selection['playbook']).replace('\n','  •  '))
+                else:opponent.set('Opponent: '+(selection['team']+' — '+book_label(selection['playbook']) if selection else 'waiting'))
                 if latest['identity_mismatches']:status.set('Compatibility mismatch: '+', '.join(latest['identity_mismatches']))
                 elif latest['verified']:status.set('Connected. Review selections and ready up.')
                 else:status.set('Waiting for both selections and compatibility verification…')
@@ -154,7 +286,9 @@ class Application:
             elif kind=='latency':status.set('Opponent round-trip: '+str(data['milliseconds'])+' ms (not total input latency).')
             elif kind=='playing':
                 state['playing']=True;status.set('Connected. Game in progress.');self.root.withdraw()
-            elif kind=='error':state['last_error']=data['message'];status.set(data['message'])
+            elif kind=='error':
+                from app.phase14.model import friendly_online_error
+                state['last_error']=friendly_online_error(data['message']);status.set(state['last_error'])
             elif kind=='finished':
                 self.online_controller=None
                 self.root.deiconify();self.root.lift();state['controller']=None
@@ -198,60 +332,88 @@ class Application:
         ready_button=self.button(row,'READY',ready);ready_button.configure(font=('Segoe UI',10,'bold'),pady=5,state='disabled');ready_button.pack(side='left',padx=3)
         copy_button=self.button(row,'COPY FRIEND CODE',copy_code);copy_button.configure(font=('Segoe UI',10,'bold'),pady=5)
         if role=='host':copy_button.pack(side='left',padx=3)
-        self.button(row,'BACK',back).pack(side='left',padx=3)
+        back_button=self.button(row,'BACK',back);back_button.pack(side='left',padx=3)
+        self.menu_buttons.extend(([host_button,copy_button] if role=='host' else [join_button])+[ready_button,back_button]);self.highlight()
         if role=='host' and endpoint:self.root.after(0,lambda:begin('host'))
         elif not endpoint:status.set('Online service is temporarily unavailable. Please try again later.')
 
 
     def render_settings(self):
-        self.modal=True;self.clear();f=tk.Frame(self.root,bg=NAVY);f.pack(fill='both',expand=True,padx=55,pady=30)
-        self.label(f,'SETTINGS',26,weight='bold').pack(anchor='w',pady=(0,14))
-        vals={k:tk.BooleanVar(value=self.settings[k]) for k in ('fullscreen','integer_scale','mute','enhanced_graphics')}
-        names={'fullscreen':'Fullscreen gameplay','integer_scale':'Integer scaling in fullscreen','mute':'Mute audio','enhanced_graphics':'Enhanced team graphics'}
-        for k in vals:
-            tk.Checkbutton(f,text=names[k],variable=vals[k],bg=NAVY,fg=WHITE,activebackground=NAVY,activeforeground=WHITE,selectcolor=PANEL,font=('Segoe UI',13)).pack(anchor='w',pady=3)
-        volume=tk.IntVar(value=self.settings['volume']);self.label(f,'Volume',12).pack(anchor='w',pady=(8,0))
-        tk.Scale(f,from_=0,to=100,orient='horizontal',variable=volume,length=300,bg=NAVY,fg=WHITE,highlightthickness=0,troughcolor=PANEL).pack(anchor='w')
-        self.label(f,'Aspect ratio',12).pack(anchor='w',pady=(8,0));aspect=tk.StringVar(value=self.settings['aspect'])
-        ttk.Combobox(f,textvariable=aspect,values=('NoStretching','Standard','Auto'),state='readonly',width=24).pack(anchor='w')
+        self.modal=False;self.clear();self.selected=0;self.back_action=self.render_main
+        f=tk.Frame(self.root,bg=NAVY);f.pack(fill='both',expand=True,padx=50,pady=20)
+        self.label(f,'SETTINGS',25,weight='bold').pack(anchor='w',pady=(0,10))
+        section=tk.Frame(f,bg=NAVY);section.pack(fill='x');body=tk.Frame(f,bg=PANEL);body.pack(fill='both',expand=True,pady=8)
+        footer=tk.Frame(f,bg=NAVY);footer.pack(fill='x')
+        draft=dict(self.settings);choice=tk.StringVar(value='DISPLAY');self._settings_controls=[];settings_buttons=[]
+        def show(name):
+            for control in settings_buttons:
+                if control in self.menu_buttons:self.menu_buttons.remove(control)
+            settings_buttons.clear();choice.set(name)
+            def register(control):
+                settings_buttons.append(control);self.menu_buttons.insert(min(4,len(self.menu_buttons)),control)
+            for widget in body.winfo_children():widget.destroy()
+            if name=='DISPLAY':
+                self.label(body,'DISPLAY',18,weight='bold',bg=PANEL).pack(anchor='w',padx=20,pady=10)
+                for key,label in [('integer_scale','Use integer scaling in fullscreen'),('enhanced_graphics','Enhanced team graphics')]:
+                    var=tk.BooleanVar(value=draft[key]);self._settings_controls.append(var)
+                    check=tk.Checkbutton(body,text=label,variable=var,command=lambda k=key,v=var:draft.update({k:v.get()}),bg=PANEL,fg=WHITE,selectcolor=NAVY,activebackground=PANEL,activeforeground=WHITE,font=('Segoe UI',12));check.pack(anchor='w',padx=20,pady=6);register(check)
+                self.label(body,'Aspect ratio',12,bg=PANEL).pack(anchor='w',padx=20,pady=(10,0))
+                labels={'Original proportions':'NoStretching','Standard':'Standard','Automatic':'Auto'};current=next((k for k,v in labels.items() if v==draft['aspect']),'Original proportions')
+                v=tk.StringVar(value=current);self._settings_controls.append(v);c=ttk.Combobox(body,textvariable=v,values=list(labels),state='readonly',width=28);c.pack(anchor='w',padx=20);c.bind('<<ComboboxSelected>>',lambda e:draft.update(aspect=labels[v.get()]));register(c)
+            elif name=='AUDIO':
+                self.label(body,'GAME AUDIO',18,weight='bold',bg=PANEL).pack(anchor='w',padx=20,pady=10)
+                mute=tk.BooleanVar(value=draft['mute']);volume=tk.IntVar(value=draft['volume']);self._settings_controls.extend((mute,volume))
+                menu_sound=tk.BooleanVar(value=draft['menu_sounds']);self._settings_controls.append(menu_sound)
+                soundcheck=tk.Checkbutton(body,text='Menu sound effects',variable=menu_sound,command=lambda:draft.update(menu_sounds=menu_sound.get()),bg=PANEL,fg=WHITE,selectcolor=NAVY,activebackground=PANEL,activeforeground=WHITE,font=('Segoe UI',12));soundcheck.pack(anchor='w',padx=20);register(soundcheck)
+                check=tk.Checkbutton(body,text='Mute game audio',variable=mute,command=lambda:draft.update(mute=mute.get()),bg=PANEL,fg=WHITE,selectcolor=NAVY,activebackground=PANEL,activeforeground=WHITE,font=('Segoe UI',12));check.pack(anchor='w',padx=20);register(check)
+                tk.Scale(body,from_=0,to=100,orient='horizontal',variable=volume,command=lambda value:draft.update(volume=int(float(value))),length=300,bg=PANEL,fg=WHITE,highlightthickness=0,troughcolor=NAVY).pack(anchor='w',padx=20)
+            elif name=='CONTROLS':
+                self.label(body,'CONTROLS',18,weight='bold',bg=PANEL).pack(anchor='w',padx=20,pady=10)
+                self.label(body,'Configure keyboard, USB or gamepad bindings in the controller settings.',12,MUTED,bg=PANEL,wraplength=700).pack(anchor='w',padx=20)
+                control=self.button(body,'CONFIGURE PLAYER 1 / PLAYER 2',lambda:self.start_game(True));control.pack(anchor='w',padx=20,pady=15);register(control)
+            else:
+                self.label(body,'ABOUT / ADVANCED',18,weight='bold',bg=PANEL).pack(anchor='w',padx=20,pady=10)
+                self.label(body,f'Application {APP_VERSION}\nGame data {GAME_VERSION}\nProtocol {self.manifest.get("online_protocol","offline")}\nMesenCE 2.2.1\nROM SHA-256 {ROM_SHA}',11,MUTED,bg=PANEL,justify='left').pack(anchor='w',padx=20)
+            if self.menu_buttons:self.selected=0;self.highlight()
+        for name in ('DISPLAY','AUDIO','CONTROLS','ABOUT / ADVANCED'):
+            b=self.button(section,name,lambda n=name:show(n));b.configure(font=('Segoe UI',10,'bold'),pady=5);b.pack(side='left',fill='x',expand=True,padx=3);self.menu_buttons.append(b)
         def save():
             try:
-                value={k:v.get() for k,v in vals.items()};value.update(volume=volume.get(),aspect=aspect.get())
-                self.settings=self.store.save(value)
+                self.settings=self.store.save(draft)
                 if self.resources:translate_settings(self.resources[2],self.settings)
                 self.render_main();self.status.set('Settings saved.')
             except (OSError,ValueError,ResourceError) as exc:messagebox.showerror('Settings',str(exc))
         def restore():
-            from .core import DEFAULTS,restore_emulator_settings
-            try:
-                self.settings=DEFAULTS.copy();self.store.save(self.settings)
-                runtime=self.resources[2] if self.resources else self.home/'runtime'/'mesen-2.2.1'
-                if runtime.exists():restore_emulator_settings(runtime,self.settings)
-                self.render_settings()
-            except (OSError,ResourceError) as exc:messagebox.showerror('Settings',str(exc))
-        row=tk.Frame(f,bg=NAVY);row.pack(fill='x',pady=16)
-        self.button(row,'SAVE',save).pack(side='left',padx=(0,8));self.button(row,'RESTORE DEFAULTS',restore).pack(side='left',padx=8)
-        self.button(row,'BACK',self.render_main).pack(side='left',padx=8)
-        self.button(f,'CONFIGURE PLAYER 1 / PLAYER 2',lambda:self.start_game(True)).pack(anchor='w',pady=4)
-        self.label(f,'Opens the game in windowed mode. In MesenCE choose Settings â†’ NES â†’ Input,\nconfigure each controller port, and close the game to return here.',10,MUTED,justify='left').pack(anchor='w',pady=6)
+            if not messagebox.askyesno('Restore settings','Restore application display and audio defaults? Controller bindings will be kept.'):return
+            from .core import DEFAULTS
+            draft.clear();draft.update(DEFAULTS);show(choice.get())
+        for label,action in [('SAVE',save),('RESTORE DEFAULTS',restore),('BACK',self.render_main)]:
+            b=self.button(footer,label,action);b.configure(pady=5);b.pack(side='left',fill='x',expand=True,padx=3);self.menu_buttons.append(b)
+        show('DISPLAY');self.highlight()
 
     def render_credits(self):
-        self.modal=True;self.clear();f=tk.Frame(self.root,bg=NAVY);f.pack(fill='both',expand=True,padx=55,pady=30)
-        self.label(f,'CREDITS',26,weight='bold').pack(anchor='w',pady=(0,20))
-        text=('Tecmo Mod 2026\nProject direction, team and player decisions: James\n\n'
-              'Emulation: Mesen Community Edition 2.2.1\nCopyright Â© 2014â€“2026 Sour and MesenCE contributors\nGPL-3.0-or-later; source: github.com/nesdev-org/MesenCE\n\n'
-              'Team helmet artwork: supplied project references; redistribution rights unresolved.\n'
-              'The original Tecmo Bowl game and NFL team marks belong to their respective owners.\n\n'
-              f'Application {APP_VERSION}  â€¢  Game data {GAME_VERSION}\nROM SHA-256 {ROM_SHA}\n'
-              f"Graphics pack SHA-256 {self.manifest['graphics_pack_sha256']}\n"
-              'This local private build is not a public release.')
-        self.label(f,text,11,MUTED,justify='left',anchor='nw',wraplength=780).pack(anchor='w',fill='both',expand=True)
-        self.button(f,'BACK',self.render_main).pack(anchor='w')
+        self.modal=False;self.clear();self.selected=0;self.back_action=self.render_main
+        f=tk.Frame(self.root,bg=NAVY);f.pack(fill='both',expand=True,padx=55,pady=25)
+        heading=tk.Frame(f,bg=NAVY);heading.pack(fill='x')
+        try:
+            from app.phase14.matchup import image
+            self._credits_logo=image(self,'emblem-512.png',(110,110));tk.Label(heading,image=self._credits_logo,bg=NAVY).pack(side='left',padx=(0,20))
+        except (OSError,ValueError):pass
+        self.label(heading,'CREDITS',26,weight='bold').pack(side='left')
+        text=('TECMO MOD 2026\nProject direction and team and player decisions: James\n\n'
+              'Original game: Tecmo Bowl, © Tecmo.\n'
+              'Emulation: Mesen Community Edition and its upstream contributors.\n'
+              'MesenCE is available under the GNU GPL; source and license notices are included.\n\n'
+              'Team helmet artwork is based on supplied project references; redistribution rights remain unresolved.\n'
+              'Python, Tcl/Tk, Pillow, websockets and PyInstaller contributors.\n\n'
+              'This is an unofficial private project, not an officially licensed NFL or Tecmo product.')
+        self.label(f,text,12,MUTED,justify='left',anchor='nw',wraplength=850).pack(anchor='w',fill='both',expand=True,pady=12)
+        b=self.button(f,'BACK',self.render_main);b.pack(anchor='w');self.menu_buttons.append(b);self.highlight()
 
     def render_play_modes(self):
         if 'runtime/phase12/playbooks.bin' not in self.manifest['files']:
             self.start_game(False);return
-        self.modal=False;self.clear();self.selected=0
+        self.modal=False;self.clear();self.selected=0;self.back_action=self.render_main
         f=tk.Frame(self.root,bg=NAVY);f.pack(fill='both',expand=True,padx=55,pady=30)
         self.label(f,'PLAY GAME',26,weight='bold').pack(anchor='w',pady=(0,20))
         for text,action in [('PLAY VS CPU',lambda:self.render_matchup('cpu')),('LOCAL MULTIPLAYER',lambda:self.render_matchup('local')),('ORIGINAL GAME / TOURNAMENT',lambda:self.start_game(False)),('BACK',self.render_main)]:
@@ -260,6 +422,12 @@ class Application:
         self.label(f,'',10,MUTED,textvariable=self.status).pack(pady=10);self.highlight()
 
     def render_matchup(self,mode):
+        if self.manifest.get('frontend_assets'):
+            from app.phase14.matchup import render_matchup
+            return render_matchup(self,mode)
+        return Application.render_matchup_legacy(self,mode)
+
+    def render_matchup_legacy(self,mode):
         import zipfile
         from .core import digest
         from app.phase12.playbooks import BOOKS,TEAMS
@@ -335,15 +503,15 @@ class Application:
     def start_game(self,configure,match=None):
         if self.busy or (self.session.process and self.session.poll() is None):return
         base=None
-        if 'game/patch.json' in self.manifest['files'] and not (self.home/'builds'/'game'/'tecmo2026-branding-uniforms.nes').exists():
+        if requires_original_import(self.home,self.manifest):
             selected=filedialog.askopenfilename(title='Choose your original Tecmo Bowl (USA) ROM',filetypes=[('NES ROM','*.nes'),('All files','*.*')])
             if not selected:return
             from pathlib import Path
             base=Path(selected)
         if configure:
-            messagebox.showinfo('Controller configuration','MesenCE will open in windowed mode. Choose Settings â†’ NES â†’ Input, configure Port 1 and Port 2, then close MesenCE to return. Bind your connected USB or gamepad device in MesenCE.')
+            messagebox.showinfo('Controller configuration','The controller settings will open without starting a game. Configure both ports, choose OK to save, and return here.')
         self.busy=True
-        if hasattr(self,'status'):self.status.set('Preparing verified game and graphicsâ€¦')
+        if hasattr(self,'status'):self.status.set('Preparing verified game and graphics…')
         def task():
             try:
                 result=prepare(self.home,self.bundle,self.manifest,base)
@@ -353,15 +521,17 @@ class Application:
                     exe,rom,runtime=result
                     match_rom,script,config,edits=prepare_session(self.home,rom,runtime,*match,self.manifest['graphics_manifest_sha256'])
                     result=(exe,match_rom,runtime)
-                self.root.after(0,lambda:self.launch_prepared(result,configure,script))
+                if not self.closing:self.root.after(0,lambda:self.launch_prepared(result,configure,script))
             except Exception as exc:
-                msg=str(exc);self.root.after(0,lambda:self.failed(msg))
+                msg=str(exc)
+                if not self.closing:self.root.after(0,lambda:self.failed(msg))
         threading.Thread(target=task,daemon=True).start()
 
     def launch_prepared(self,result,configure,script=None):
+        if self.closing:return
         self.resources=result
         try:
-            self.session.start(*result,self.settings,configure=configure,script=script);self.launch_time=time.monotonic();self.busy=False;self.root.withdraw();self.root.after(250,self.poll_session)
+            self.session.start(*result,self.settings,configure=configure,script=script);self.configuring=configure;self.launch_time=time.monotonic();self.busy=False;self.root.withdraw();self.root.after(250,self.poll_session)
         except ResourceError as exc:self.failed(str(exc))
     def failed(self,msg):
         self.busy=False;self.root.deiconify();messagebox.showerror('Could not start game',msg)
@@ -369,16 +539,26 @@ class Application:
         code=self.session.poll()
         if code is None:self.root.after(250,self.poll_session);return
         self.root.deiconify();self.root.lift()
+        if self.configuring:
+            self.configuring=False
+            if self.new_install and code==42:
+                from .core import atomic_write
+                atomic_write(self.home/'first-run.json',b'{"controller_setup":"saved"}\n');self.new_install=False
+            if self.new_install:self.render_welcome()
+            else:self.render_main()
+            return
         if code!=0 or time.monotonic()-self.launch_time<2:
             messagebox.showerror('Game ended',f'MesenCE exited early or reported an error (code {code}). Check the game and controller settings.')
         self.render_main();self.status.set('Returned from game.')
     def close(self):
-        if self.busy:
-            messagebox.showinfo('Preparing game','Please wait for game preparation to finish.');return
-        if self.session.process and self.session.poll() is None:
-            messagebox.showinfo('Game running','Close the game window to return to the menu before exiting.');return
-        if getattr(self,'online_controller',None):self.online_controller.cancel()
-        self.root.destroy()
+        if self.closing:return
+        self.closing=True
+        controller=getattr(self,'online_controller',None)
+        try:
+            if controller:controller.shutdown()
+        finally:
+            try:self.session.stop()
+            finally:self.root.destroy()
     @staticmethod
     def load_xinput():
         for dll in ('xinput1_4','xinput9_1_0'):
@@ -386,12 +566,18 @@ class Application:
             except (OSError,AttributeError):pass
         return None
     def poll_gamepad(self):
-        if self.xinput and not self.modal and self.root.state()!='withdrawn':
+        if not self.modal and self.root.state()!='withdrawn':
             class Pad(ctypes.Structure):_fields_=[('buttons',ctypes.c_ushort),('lt',ctypes.c_byte),('rt',ctypes.c_byte),('lx',ctypes.c_short),('ly',ctypes.c_short),('rx',ctypes.c_short),('ry',ctypes.c_short)]
             class State(ctypes.Structure):_fields_=[('packet',ctypes.c_uint),('pad',Pad)]
-            state=State();buttons=0
-            for idx in range(4):
-                if self.xinput.XInputGetState(idx,ctypes.byref(state))==0:buttons=state.pad.buttons;break
+            state=State();buttons=0;mapping_path=runtime_settings_path(self.home,self.manifest)
+            if self.generic_gamepad.path!=mapping_path:self.generic_gamepad.path=mapping_path;self.generic_gamepad.stamp=None
+            self.generic_gamepad.reload()
+            if self.xinput:
+                for idx in range(4):
+                    if self.xinput.XInputGetState(idx,ctypes.byref(state))==0:
+                        from app.phase14.input import xinput_mask
+                        buttons=xinput_mask(self.generic_gamepad.bindings,idx,state.pad.buttons);break
+            buttons |= self.generic_gamepad.poll()
             pressed=buttons & ~self.gamepad_last;self.gamepad_last=buttons
             if pressed&1:self.move(-1)
             if pressed&2:self.move(1)
@@ -400,6 +586,7 @@ class Application:
                 if isinstance(control,ttk.Combobox):
                     options=control.cget('values');step=-1 if pressed&0x0004 else 1
                     if options:control.current((control.current()+step)%len(options));control.event_generate('<<ComboboxSelected>>')
-            if pressed&0x1000:self.activate()
+            if pressed&(0x1000|0x0010):self.activate()
+            if pressed&0x2000 and self.back_action:self.back_action()
         self.root.after(100,self.poll_gamepad)
     def run(self):self.root.mainloop()

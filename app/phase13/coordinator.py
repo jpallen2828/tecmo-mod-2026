@@ -20,7 +20,7 @@ class OnlineCoordinator:
    except asyncio.CancelledError:pass
    except Exception as exc:self.emit('error',message=str(exc))
    finally:self.emit('finished')
-  threading.Thread(target=run,daemon=True).start()
+  self.thread=threading.Thread(target=run,daemon=True);self.thread.start()
  def submit(self,method,*args):
   if self.loop and self.room and not self.closed:
    if method=='ready':self.want_ready=bool(args[0])
@@ -37,6 +37,12 @@ class OnlineCoordinator:
     if self.task:self.task.cancel()
    try:self.loop.call_soon_threadsafe(stop)
    except RuntimeError:pass
+ def shutdown(self):
+  self.cancel()
+  thread=getattr(self,'thread',None)
+  if thread and thread is not threading.current_thread():thread.join(timeout=1)
+  self.session.stop()
+  if thread and thread is not threading.current_thread():thread.join(timeout=2)
  async def test_command(self,command):
   if not self.headless or self.ipc_peer is None:raise ValueError('Headless test control is unavailable')
   reader,writer=self.ipc_peer
@@ -46,7 +52,7 @@ class OnlineCoordinator:
  async def _run(self,url,role,invite,team,book):
   self.loop=asyncio.get_running_loop();self.task=asyncio.current_task()
   if self.closed:return
-  self.emit('status',message='Connectingâ€¦')
+  self.emit('status',message='Connecting…')
   local=url.startswith('ws://127.0.0.1') or url.startswith('ws://localhost') or url.startswith('ws://[::1]')
   retry=lambda message:self.emit('status',message=message)
   self.room=await (RoomClient.host(url,local,on_retry=retry) if role=='host' else RoomClient.join(url,invite,local,on_retry=retry))
@@ -75,7 +81,7 @@ class OnlineCoordinator:
      elif self.want_ready and state['verified'] and all(state['ready'].get(r) is True for r in ('host','guest')):
       identity_config=canonical(match[2])
       if self.sent_prepared!=identity_config:
-       self.sent_prepared=identity_config;self.emit('status',message='Verifying matchâ€¦');await self.room.prepared(match[2])
+       self.sent_prepared=identity_config;self.emit('status',message='Verifying match…');await self.room.prepared(match[2])
     if state['relay']:
      if self.match is None or not self.want_ready or not state['verified'] or not all(state['ready'].get(r) is True for r in ('host','guest')) or self.sent_prepared!=canonical(self.match[2]):raise ValueError('Match readiness was not authorized')
      await self._play(role,self.room.invite,self.match)
@@ -84,7 +90,7 @@ class OnlineCoordinator:
    self.closed=True
    if self.room:await self.room.close()
  async def _play(self,role,invite,match):
-  self.emit('status',message='Synchronizing gameâ€¦')
+  self.emit('status',message='Synchronizing game…')
   ws=self.room.ws;rom,script,config,_=match
   password=hmac.new(invite.encode('ascii'),b'tecmo-native-netplay-password-v1',hashlib.sha256).hexdigest()
   loop=asyncio.get_running_loop();accepted=loop.create_future();secret=token()

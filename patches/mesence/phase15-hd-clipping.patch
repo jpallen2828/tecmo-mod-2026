@@ -1,0 +1,13 @@
+diff --git a/Core/NES/HdPacks/HdNesPpu.h b/Core/NES/HdPacks/HdNesPpu.h
+index 39e097a6..46f59dc3 100644
+--- a/Core/NES/HdPacks/HdNesPpu.h
++++ b/Core/NES/HdPacks/HdNesPpu.h
+@@ -108,7 +108,7 @@ public:
+ 			tileInfo.XScroll = _xScroll;
+ 			tileInfo.TmpVideoRamAddr = _tmpVideoRamAddr;
+ 
+-			if(_lastSprite && _mask.SpritesEnabled) {
++			if(_lastSprite && _mask.SpritesEnabled && _cycle > _minimumDrawSpriteCycle) {
+ 				int j = 0;
+ 				for(uint8_t i = 0; i < _spriteCount; i++) {
+ 					int32_t shift = (int32_t)_cycle - _spriteTiles[i].SpriteX - 1;

@@ -1,7 +1,7 @@
-# Source-only repository
+# Source repository
 
-This private repository tracks the parent application, Phase 12 match preparation, Phase 13 networking, tests, deployment specification and MesenCE integration patch. The original game, ROM-derived data, restricted artwork, private builds and third-party executables are intentionally excluded. Building the private executable requires the separately held, authorized local inputs identified by the scripts and exact hashes. No private executable or game assets are deployed to Render.
+This repository contains the application source, match preparation and online service, permitted project graphics, checked game-edit data, and custom MesenCE build patches. The full original and modified ROMs and compiled executables are excluded from Git history. Release binaries are distributed separately through GitHub Releases.
 
-MesenCE integration applies `patches/mesence/phase13-complete.patch` to MesenCE source commit `20ba206cef5ba207c21203176d02cb9f43dda9fb`; see `licenses/MesenCE-GPL-3.0.txt` and the upstream project for full corresponding source and notices. Python dependency versions are in `packaging/requirements-phase13-lock.txt`. The Python service's narrower dependency lock is `services/phase13/requirements.txt`.
+The owner reports having permission to distribute the game, its modifications and included team artwork. The permission terms have not been independently authenticated, and no broader third-party rights are implied. See `docs/RELEASE_BUILD.md` for build instructions and license information.
 
-For the private service deployment see `services/phase13/PHASE13_1_DEPLOY.md` and `render.yaml`. This source repository is not a release of game materials.
+The online service source is in `services/phase13/`. The checked-in Render configuration disables automatic deployment; a release branch push does not itself change the existing service. Service deployment instructions remain separate from application releases.

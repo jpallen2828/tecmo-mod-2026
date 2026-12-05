@@ -70,8 +70,9 @@ class OnlineUiTests(unittest.TestCase):
    root=Widget();selected=0;modal=False;home=ROOT/'builds/phase13/nonexistent-test-home'
    bundle=ROOT/'builds/phase13/private-candidate-v1/inputs/private-payload.zip'
    manifest=json.loads((ROOT/'builds/phase13/private-candidate-v1/inputs/version-manifest.json').read_text())
-   buttons=[]
-   def clear(self):pass
+   buttons=[];menu_buttons=[]
+   def highlight(self):pass
+   def clear(self):self.menu_buttons=[]
    def label(self,*a,**kw):return Widget()
    def button(self,parent,text,callback):self.buttons.append(text);return Widget(command=callback)
    def render_main(self):pass

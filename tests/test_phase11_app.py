@@ -47,6 +47,24 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(args[0],[str(exe),str(rom),'--fullscreen']);self.assertEqual(kw['cwd'],str(p))
             with self.assertRaises(core.ResourceError):s.start(exe,rom,p,settings)
             proc.poll.return_value=0;s.start(exe,rom,p,settings,configure=True);self.assertNotIn('--fullscreen',factory.call_args.args[0])
+    def test_game_fullscreen_is_independent_of_saved_launcher_choice(self):
+        settings={**core.DEFAULTS,'fullscreen':False}
+        args=core.command(Path('Mesen.exe'),Path('game.nes'),settings)
+        self.assertIn('--fullscreen',args)
+        self.assertNotIn('--fullscreen',core.command(Path('Mesen.exe'),Path('game.nes'),settings,configure=True))
+    def test_stopping_real_child_releases_lock_for_next_session(self):
+        import subprocess,sys
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp);script=p/'sleep.py';script.write_text('import time; time.sleep(60)')
+            def launch(args,**kwargs):return subprocess.Popen(args,creationflags=subprocess.CREATE_NO_WINDOW,**kwargs)
+            first=core.GameSession(launch,p/'session.lock');second=core.GameSession(launch,p/'session.lock')
+            first.start(Path(sys.executable),script,p,core.DEFAULTS)
+            try:
+                with self.assertRaises(core.ResourceError):second.start(Path(sys.executable),script,p,core.DEFAULTS)
+                first.stop();self.assertIsNotNone(first.process.poll())
+                second.start(Path(sys.executable),script,p,core.DEFAULTS)
+            finally:
+                first.stop();second.stop()
     def test_missing_emulator_reports_error(self):
         with tempfile.TemporaryDirectory() as t:
             p=Path(t)
@@ -83,7 +101,7 @@ class MenuTests(unittest.TestCase):
         class Stub:
             modal=False;selected=0
             menu_buttons=[Mock(),Mock(),Mock()]
-            highlight=Mock()
+            highlight=Mock();play_menu_sound=Mock()
         s=Stub();Application.move(s,-1);self.assertEqual(s.selected,2)
         Application.activate(s);s.menu_buttons[2].invoke.assert_called_once()
         s.modal=True;Application.move(s,1);self.assertEqual(s.selected,2)
@@ -118,3 +136,15 @@ class PatchTests(unittest.TestCase):
             with zipfile.ZipFile(bundle) as z:self.assertFalse(any(n.endswith(('.nes','.exe')) for n in z.namelist()))
 
 if __name__=='__main__':unittest.main()
+
+class WindowCloseTests(unittest.TestCase):
+    def test_close_cancels_online_and_stops_session_even_if_busy(self):
+        from app.phase11.ui import Application
+        app=Mock();app.closing=False;app.busy=True;app.online_controller=Mock();app.session=Mock();app.root=Mock()
+        Application.close(app)
+        self.assertTrue(app.closing);app.online_controller.shutdown.assert_called_once();app.session.stop.assert_called_once();app.root.destroy.assert_called_once()
+    def test_close_destroys_window_if_online_shutdown_fails(self):
+        from app.phase11.ui import Application
+        app=Mock();app.closing=False;app.online_controller.shutdown.side_effect=OSError('example')
+        with self.assertRaises(OSError):Application.close(app)
+        app.session.stop.assert_called_once();app.root.destroy.assert_called_once()

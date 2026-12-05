@@ -6,7 +6,7 @@ from services.phase13.server import RoomServer
 from app.phase11.core import prepare,translate_settings,DEFAULTS
 from .coordinator import OnlineCoordinator
 
-async def selftest_online(home,bundle,manifest):
+async def selftest_online(home,bundle,manifest,base=None):
  loop=asyncio.get_running_loop();events={'host':[],'guest':[]};agents=[];server=None
  url=manifest.get('online_endpoint')
  if url:
@@ -31,9 +31,9 @@ async def selftest_online(home,bundle,manifest):
  try:
   for role in ('host','guest'):
    peer_home=home/('online-selftest-'+role)
-   exe,rom,runtime=prepare(peer_home,bundle,manifest);translate_settings(runtime,DEFAULTS)
+   exe,rom,runtime=prepare(peer_home,bundle,manifest,base);translate_settings(runtime,DEFAULTS)
    agents.append(OnlineCoordinator(peer_home,(exe,rom,runtime),manifest,DEFAULTS,callback(role),headless=True))
-  host,guest=agents;host.start(url,'host',None,'DEN',3)
+  host,guest=agents;host.start(url,'host',None,'DEN',5)
   invite=(await wait('host',lambda k,d:k=='room'))['invite'];guest.start(url,'guest',invite,'JAX',5)
   for role in ('host','guest'):await wait(role,lambda k,d:k=='state' and d['state']['verified'] and len(d['state']['selections'])==2)
   host.submit('ready',True);guest.submit('ready',True)
@@ -47,7 +47,7 @@ async def selftest_online(home,bundle,manifest):
   frame=min(int((await command(host,'CURRENT')).split()[1]),int((await command(guest,'CURRENT')).split()[1]))-10
   a=await command(host,'FRAME '+str(frame));b=await command(guest,'FRAME '+str(frame))
   if a!=b or a=='FRAME_MISSING':raise RuntimeError('Matched emulator state differs')
-  return {'status':'passed','emulators':2,'relay':'production WSS' if server is None else 'local WebSocket','controller_inputs':applied,'matched_frame_hash':a,'ongoing_state_check':'passed','opponent_rtt_ms':latency}
+  return {'status':'passed','emulators':2,'relay':'production WSS' if server is None else 'local WebSocket','controller_inputs':applied,'matched_frame_hash':a,'ongoing_state_check':'passed','playbooks':[5,5],'opponent_rtt_ms':latency}
  finally:
   for agent in agents:agent.cancel()
   end=loop.time()+15
