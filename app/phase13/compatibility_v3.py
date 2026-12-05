@@ -11,6 +11,10 @@ from .protocol import HASH_FIELDS, IDENTITIES, canonical
 PROTOCOL_V3='tecmo-online-v3'
 PLATFORMS=frozenset(('windows-x64','macos-x64','macos-arm64'))
 V3_FIELDS=frozenset(IDENTITIES)|{'platform','runtime_sha256'}
+# Deliberately empty until both release runtimes and cross-platform gameplay
+# have been reviewed. This trusted code, not the mutable manifest, controls
+# which remote runtime pairs the client will accept.
+APPROVED_RUNTIMES={}
 
 def runtime_identity(inventory):
     """Hash a verified name-to-SHA256 emulator runtime inventory."""
@@ -48,6 +52,11 @@ def verify_runtime(root,inventory,expected):
 def compatible_v3(left,right,approved):
     a=validate_v3(left,approved);b=validate_v3(right,approved)
     platform_fields={'platform','runtime_sha256','emulator_sha256'}
+    def build(identity):return (identity['platform'],identity['emulator_sha256'],identity['runtime_sha256'])
+    first,second=build(a),build(b)
+    # A reviewed individual runtime does not imply it is deterministic with
+    # every other reviewed runtime. Different builds need a reviewed pair.
+    if first!=second and frozenset((first,second)) not in approved.get('__combinations__',frozenset()):return False
     return all(a[k]==b[k] for k in V3_FIELDS-platform_fields)
 
 def compatible_configurations_v3(left,right,approved):

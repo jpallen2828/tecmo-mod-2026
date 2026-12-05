@@ -25,7 +25,7 @@ def icon(path):
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--profile',choices=['private','public'],default='private');parser.add_argument('--revision',default='final')
-    parser.add_argument('--phase12',action='store_true');parser.add_argument('--phase13',action='store_true');parser.add_argument('--phase131',action='store_true');parser.add_argument('--phase14',action='store_true');parser.add_argument('--celebrations',action='store_true');parser.add_argument('--emulator-executable',type=Path);parser.add_argument('--service-endpoint');parser.add_argument('--allow-unconfigured-online',action='store_true');parser.add_argument('--approved-assets',type=Path);parser.add_argument('--rights-confirmed',action='store_true');parser.add_argument('--full-release',action='store_true',help='Complete one-file build; requires confirmed distribution rights');parser.add_argument('--internal-restricted-test',action='store_true',help='Local technical fixture only; output is not approved for distribution');args=parser.parse_args()
+    parser.add_argument('--phase12',action='store_true');parser.add_argument('--phase13',action='store_true');parser.add_argument('--phase131',action='store_true');parser.add_argument('--phase14',action='store_true');parser.add_argument('--celebrations',action='store_true');parser.add_argument('--emulator-executable',type=Path);parser.add_argument('--service-endpoint');parser.add_argument('--allow-unconfigured-online',action='store_true');parser.add_argument('--approved-assets',type=Path);parser.add_argument('--rights-confirmed',action='store_true');parser.add_argument('--full-release',action='store_true',help='Complete one-file build; requires confirmed distribution rights');parser.add_argument('--internal-restricted-test',action='store_true',help='Local technical fixture only; output is not approved for distribution');parser.add_argument('--online-v3',action='store_true',help='Use reviewed v3 runtime policy instead of v2');args=parser.parse_args()
     if args.full_release:
         if args.profile!='private' or not args.rights_confirmed or not args.celebrations or not args.service_endpoint:raise ValueError('Full release requires the complete profile, owner-confirmed rights, celebrations and production endpoint')
         if args.internal_restricted_test:raise ValueError('Internal test cannot be a release')
@@ -145,6 +145,12 @@ def main():
         names=['emblem-512.png']+[p.relative_to(ui_root).as_posix() for d in ('helmets','plays','sounds') for p in sorted((ui_root/d).glob('*')) if p.is_file()]
         if len(names)!=65:raise ValueError('Incomplete presentation assets')
         manifest['frontend_assets']={name:digest((ui_root/name).read_bytes()) for name in names}
+    if args.online_v3:
+        from app.phase13.compatibility_v3 import APPROVED_RUNTIMES,PROTOCOL_V3,runtime_identity
+        inventory={'Mesen.exe':emulator_hash}
+        if not args.phase13 or (emulator_hash,runtime_identity(inventory)) not in APPROVED_RUNTIMES.get('windows-x64',set()):
+            raise ValueError('Windows v3 runtime has not been reviewed and approved')
+        manifest.update(online_protocol=PROTOCOL_V3,runtime_platform='windows-x64',runtime_executable='Mesen.exe',runtime_inventory=inventory)
     if args.profile=='public' and args.phase13:manifest['derive_playbooks']=True
     if args.internal_restricted_test:manifest['release_eligible']=False
     if args.full_release:manifest['distribution']='owner-authorized-complete-package'

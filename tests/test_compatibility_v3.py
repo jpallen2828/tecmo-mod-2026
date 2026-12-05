@@ -15,6 +15,8 @@ def test_runtime_inventory_is_order_independent_and_rejects_unsafe_paths():
 def test_cross_platform_requires_approved_exact_runtime_and_matching_game_data():
  a=make_identity('windows-x64','1'*64,'2'*64);b=make_identity('macos-x64','3'*64,'4'*64)
  approved={'windows-x64':{('1'*64,'2'*64)},'macos-x64':{('3'*64,'4'*64)}}
+ assert not compatible_v3(a,b,approved)
+ approved['__combinations__']={frozenset((('windows-x64','1'*64,'2'*64),('macos-x64','3'*64,'4'*64)))}
  assert compatible_v3(a,b,approved)
  b['branding_sha256']='5'*64
  assert not compatible_v3(a,b,approved)
@@ -33,6 +35,7 @@ def test_verify_runtime_detects_file_changes_and_symlinks(tmp_path):
 def test_prepared_configurations_retain_all_shared_checks():
  a=make_identity('windows-x64','1'*64,'2'*64);b=make_identity('macos-x64','3'*64,'4'*64)
  approved={'windows-x64':{('1'*64,'2'*64)},'macos-x64':{('3'*64,'4'*64)}}
+ approved['__combinations__']={frozenset((('windows-x64','1'*64,'2'*64),('macos-x64','3'*64,'4'*64)))}
  x={'online_identity':a,'emulator_sha256':a['emulator_sha256'],'prepared_rom_sha256':'7'*64}
  y={'online_identity':b,'emulator_sha256':b['emulator_sha256'],'prepared_rom_sha256':'7'*64}
  assert compatible_configurations_v3(x,y,approved)
@@ -46,5 +49,9 @@ def test_service_allowlist_is_explicit_and_strict(tmp_path):
  from services.phase13.server import read_v3_allowlist
  p=tmp_path/'allowlist.json';p.write_text(json.dumps({'macos-x64':[['1'*64,'2'*64]]}))
  assert read_v3_allowlist(p)=={'macos-x64':{('1'*64,'2'*64)}}
+ p.write_text(json.dumps({'runtimes':{'macos-x64':[['1'*64,'2'*64]],'windows-x64':[['3'*64,'4'*64]]},'combinations':[[['macos-x64','1'*64,'2'*64],['windows-x64','3'*64,'4'*64]]]}))
+ assert len(read_v3_allowlist(p)['__combinations__'])==1
+ p.write_text(json.dumps({'runtimes':{'macos-x64':[['1'*64,'2'*64]]},'combinations':[[['macos-x64','1'*64,'2'*64],['windows-x64','3'*64,'4'*64]]]}))
+ with pytest.raises(ValueError):read_v3_allowlist(p)
  p.write_text(json.dumps({'macos-x64':[['1'*64,'not-a-hash']]}))
  with pytest.raises(ValueError):read_v3_allowlist(p)

@@ -8,6 +8,7 @@ from app.phase12.playbooks import LIBRARY_SHA
 from services.phase13.server import RoomServer
 
 APPROVED={'windows-x64':{('1'*64,'2'*64)},'macos-x64':{('3'*64,'4'*64)}}
+APPROVED['__combinations__']={frozenset((('windows-x64','1'*64,'2'*64),('macos-x64','3'*64,'4'*64)))}
 def ident(platform,exe,runtime):
  d={key:('a'*64 if key in HASH_FIELDS else 'same') for key in IDENTITIES}
  d.update(protocol_version=PROTOCOL_V3,platform=platform,emulator_sha256=exe,runtime_sha256=runtime)

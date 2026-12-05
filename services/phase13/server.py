@@ -42,6 +42,7 @@ class RoomServer:
   excluded={'platform','emulator_sha256','runtime_sha256'} if room.protocol==PROTOCOL_V3 else set()
   mismatches=([k for k in room.identities['host'] if k not in excluded and room.identities['host'][k]!=room.identities['guest'][k]] if both else [])
   verified=both and (compatible_v3(room.identities['host'],room.identities['guest'],self.v3_approved) if room.protocol==PROTOCOL_V3 else room.identities['host']==room.identities['guest'])
+  if both and room.protocol==PROTOCOL_V3 and not verified and not mismatches:mismatches=['emulator_build_combination']
   return {'type':'state','connected':{'host':room.host is not None,'guest':room.guest is not None},'selections':room.selections.copy(),'ready':room.ready.copy(),'verified':verified,'identity_mismatches':mismatches,'relay':room.relay}
  async def broadcast(self,room,obj):
   for ws in (room.host,room.guest):
@@ -170,6 +171,10 @@ class RoomServer:
 
 def read_v3_allowlist(path):
  with open(path,encoding='utf8') as f:data=json.load(f)
+ combinations=[]
+ if isinstance(data,dict) and 'runtimes' in data:
+  if set(data)!={'runtimes','combinations'} or not isinstance(data['combinations'],list):raise ValueError('Invalid v3 compatibility policy')
+  combinations=data['combinations'];data=data['runtimes']
  if not isinstance(data,dict) or not data or set(data)-PLATFORMS:raise ValueError('Invalid v3 platform allowlist')
  result={}
  for platform,pairs in data.items():
@@ -178,6 +183,16 @@ def read_v3_allowlist(path):
   for pair in pairs:
    if not isinstance(pair,list) or len(pair)!=2 or any(not isinstance(h,str) or len(h)!=64 or any(c not in '0123456789abcdef' for c in h) for h in pair):raise ValueError('Invalid v3 runtime pair')
    result[platform].add(tuple(pair))
+ reviewed=set()
+ for combination in combinations:
+  if not isinstance(combination,list) or len(combination)!=2:raise ValueError('Invalid v3 combination')
+  builds=[]
+  for build in combination:
+   if not isinstance(build,list) or len(build)!=3 or not isinstance(build[0],str) or build[0] not in result or tuple(build[1:]) not in result[build[0]]:raise ValueError('Unapproved runtime in v3 combination')
+   builds.append(tuple(build))
+  if builds[0]==builds[1]:raise ValueError('Identical runtime combination is redundant')
+  reviewed.add(frozenset(builds))
+ if reviewed:result['__combinations__']=reviewed
  return result
 
 async def main():
