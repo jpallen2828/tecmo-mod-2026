@@ -27,3 +27,15 @@ def test_macos_gamecontroller_bindings_use_mesen_port_and_button_indices():
  bindings=[('A',0x1000),('Up',0x1008),('B',0x1101),('Start',0x1106),('Down',0x0fff)]
  assert macos_bindings_mask(bindings,[{0,8},{1,6}])==0x3011
  assert macos_bindings_mask(bindings,[set()])==0
+
+def test_macos_menu_sound_uses_approved_asset_and_replaces_previous(tmp_path,monkeypatch):
+ from types import SimpleNamespace
+ from unittest.mock import Mock
+ from app.phase11 import ui
+ sounds=tmp_path/'phase14'/'sounds';sounds.mkdir(parents=True);(sounds/'move.wav').write_bytes(b'audio fixture')
+ previous=Mock();previous.poll.return_value=None;child=Mock();spawn=Mock(return_value=child)
+ owner=SimpleNamespace(settings={'menu_sounds':True},menu_sound_process=previous)
+ monkeypatch.setattr(ui,'resource_root',lambda:tmp_path);monkeypatch.setattr(ui.sys,'platform','darwin');monkeypatch.setattr(ui.subprocess,'Popen',spawn)
+ ui.Application.play_menu_sound(owner,'move')
+ previous.terminate.assert_called_once();assert spawn.call_args.args[0]==['/usr/bin/afplay',str(sounds/'move.wav')]
+ assert owner.menu_sound_process is child

@@ -1,4 +1,4 @@
-import asyncio,json,sys,unittest,tempfile,ssl,subprocess
+import asyncio,json,sys,unittest,tempfile,ssl,subprocess,shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from websockets.asyncio.client import connect
@@ -67,10 +67,12 @@ class RoomTests(unittest.IsolatedAsyncioTestCase):
    target.close();server.close();await target.wait_closed();await server.wait_closed()
  async def test_tls_requires_trusted_certificate(self):
   openssl=Path('C:/Program Files/Git/usr/bin/openssl.exe')
+  if not openssl.exists() and shutil.which('openssl'):openssl=Path(shutil.which('openssl'))
   if not openssl.exists():self.skipTest('OpenSSL is unavailable')
   with tempfile.TemporaryDirectory(prefix='tecmo-tls-') as t:
    cert=Path(t)/'cert.pem';key=Path(t)/'key.pem'
-   subprocess.run([str(openssl),'req','-x509','-newkey','rsa:2048','-nodes','-keyout',str(key),'-out',str(cert),'-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost,IP:127.0.0.1'],check=True,capture_output=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+   config=Path(t)/'openssl.cnf';config.write_text('[req]\ndistinguished_name=dn\nx509_extensions=ext\n[dn]\n[ext]\nsubjectAltName=DNS:localhost,IP:127.0.0.1\n')
+   subprocess.run([str(openssl),'req','-x509','-newkey','rsa:2048','-nodes','-keyout',str(key),'-out',str(cert),'-days','1','-subj','/CN=localhost','-config',str(config)],check=True,capture_output=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
    context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.load_cert_chain(cert,key)
    listener=await serve(self.engine.handler,'127.0.0.1',0,ssl=context,compression=None)
    uri='wss://127.0.0.1:'+str(listener.sockets[0].getsockname()[1])

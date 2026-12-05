@@ -1,6 +1,8 @@
 """Native Windows parent menu; emulator windows are opened only on user action."""
 import ctypes
 import json
+import subprocess
+import sys
 import threading
 import time
 import tkinter as tk
@@ -98,9 +100,15 @@ class Application:
     def play_menu_sound(self,name):
         if not self.settings.get('menu_sounds',True):return
         try:
-            import winsound
             path=resource_root()/'phase14'/'sounds'/(name+'.wav')
-            if path.is_file():winsound.PlaySound(str(path),winsound.SND_FILENAME|winsound.SND_ASYNC|winsound.SND_NODEFAULT)
+            if not path.is_file():return
+            if sys.platform=='darwin':
+                previous=getattr(self,'menu_sound_process',None)
+                if previous and previous.poll() is None:previous.terminate()
+                self.menu_sound_process=subprocess.Popen(['/usr/bin/afplay',str(path)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            else:
+                import winsound
+                winsound.PlaySound(str(path),winsound.SND_FILENAME|winsound.SND_ASYNC|winsound.SND_NODEFAULT)
         except (OSError,ImportError,RuntimeError):pass
 
     def render_main(self):
@@ -553,6 +561,10 @@ class Application:
     def close(self):
         if self.closing:return
         self.closing=True
+        sound=getattr(self,'menu_sound_process',None)
+        try:
+            if sound and sound.poll() is None:sound.terminate()
+        except OSError:pass
         controller=getattr(self,'online_controller',None)
         try:
             if controller:controller.shutdown()

@@ -4,7 +4,7 @@ The generated app contains game data and must not be published. Online is
 intentionally disabled until platform-specific emulator identity is validated.
 """
 from __future__ import annotations
-import argparse, importlib.metadata, json, os, subprocess, sys, tempfile, zipfile
+import argparse, importlib.metadata, json, os, plistlib, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -45,6 +45,12 @@ def main():
     for path in sorted(runtime.rglob('*')):
         if path.is_symlink():raise ValueError('Unexpected emulator symlink: '+str(path))
         if path.is_file():files['runtime/'+path.relative_to(runtime).as_posix()]=path.read_bytes()
+    with zipfile.ZipFile(a.dependencies) as deps:
+        for name in ('MesenCore.dylib','libSDL2-2.0.0.dylib','libHarfBuzzSharp.dylib','libSkiaSharp.dylib'):
+            data=deps.read(name);key='runtime/'+name
+            if key in files and files[key]!=data:raise ValueError('Conflicting emulator dependency: '+name)
+            files[key]=data
+    runtime_inventory={name.removeprefix('runtime/'):digest(data) for name,data in files.items()}
     files['game/'+ROM_NAME]=rom.read_bytes()
     verify_base(a.base)
     lib=extract_library(a.base.read_bytes())
@@ -81,7 +87,7 @@ def main():
     if len(names)!=65:raise ValueError('Incomplete frontend inventory')
     version={'schema':'tecmo-app-manifest-v1','profile':'private','app_version':APP_VERSION,'game_version':GAME_VERSION,
       'rom_sha256':ROM_SHA,'emulator_version':'2.2.1','emulator_source_commit':'20ba206cef5ba207c21203176d02cb9f43dda9fb',
-      'emulator_sha256':digest(exe.read_bytes()),'runtime_executable':'Mesen','graphics_pack_sha256':manifest['files']['hires.txt'],
+      'emulator_sha256':digest(exe.read_bytes()),'runtime_executable':'Mesen','runtime_platform':'macos-x64','runtime_inventory':runtime_inventory,'graphics_pack_sha256':manifest['files']['hires.txt'],
       'payload_sha256':digest(bundle.read_bytes()),'files':{name:digest(data) for name,data in files.items()},
       'graphics_manifest_sha256':digest(json.dumps(manifest['files'],sort_keys=True,separators=(',',':')).encode()),
       'frontend_assets':{name:digest((ui/name).read_bytes()) for name in names}}
@@ -98,6 +104,12 @@ def main():
     cmd += [str(ROOT/'scripts/phase11_entry.py')]
     subprocess.run(cmd,cwd=ROOT,check=True)
     app=out/'dist'/'Tecmo Mod 2026.app'
+    plist=app/'Contents/Info.plist'
+    with plist.open('rb') as f:metadata=plistlib.load(f)
+    metadata.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion=APP_VERSION,LSMinimumSystemVersion='12.0',NSHighResolutionCapable=True)
+    with plist.open('wb') as f:plistlib.dump(metadata,f)
+    subprocess.run(['codesign','--force','--deep','--sign','-',str(app)],check=True)
+    subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
     archive=out/'Tecmo-Mod-2026-macOS-Intel-PRIVATE.zip'
     subprocess.run(['ditto','-c','-k','--sequesterRsrc','--keepParent',str(app),str(archive)],check=True)
     print(json.dumps({'app':str(app),'archive':str(archive),'archive_sha256':digest(archive.read_bytes()),'profile':'private offline development build'},indent=2))

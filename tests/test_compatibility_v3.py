@@ -40,3 +40,11 @@ def test_prepared_configurations_retain_all_shared_checks():
  assert not compatible_configurations_v3(x,y,approved)
  y['prepared_rom_sha256']='7'*64;y['emulator_sha256']='1'*64
  assert not compatible_configurations_v3(x,y,approved)
+
+def test_service_allowlist_is_explicit_and_strict(tmp_path):
+ import json
+ from services.phase13.server import read_v3_allowlist
+ p=tmp_path/'allowlist.json';p.write_text(json.dumps({'macos-x64':[['1'*64,'2'*64]]}))
+ assert read_v3_allowlist(p)=={'macos-x64':{('1'*64,'2'*64)}}
+ p.write_text(json.dumps({'macos-x64':[['1'*64,'not-a-hash']]}))
+ with pytest.raises(ValueError):read_v3_allowlist(p)

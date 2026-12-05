@@ -56,6 +56,8 @@ emu.addEventCallback(graphics,emu.eventType.endFrame)
     return {'disabled_checksum':values[0],'enabled_checksum':values[1]}
 
 def selftest(home,bundle,manifest,base=None):
+    import tkinter
+    tcl_version=tkinter.Tcl().eval('info patchlevel')
     frontend=manifest.get('frontend_assets',{})
     if frontend:
         for name,expected in frontend.items():
@@ -92,13 +94,11 @@ def selftest(home,bundle,manifest,base=None):
         phase12={'match_sha256':digest(match.read_bytes()),'startup_exit':result.returncode,'cpu_startup_exit':cpu_result.returncode,'graphics':headless_match_graphics(exe,runtime,match,home)}
     phase13=None
     if manifest.get('online_protocol'):
-        import tkinter
-        tcl_version=tkinter.Tcl().eval('info patchlevel')
-        if not tcl_version.startswith('8.6.'):raise RuntimeError('Bundled Tcl runtime is unavailable')
+        if sys.platform=='win32' and not tcl_version.startswith('8.6.'):raise RuntimeError('Bundled Tcl runtime is unavailable')
         import asyncio
         from app.phase13.selftest import selftest_online
         phase13=asyncio.run(selftest_online(home,bundle,manifest,base))
-    return {'frontend_assets_verified':len(frontend),'phase13':phase13,'phase12':phase12,'status':'passed','application_version':APP_VERSION,'game_version':GAME_VERSION,'rom_sha256':digest(rom.read_bytes()),
+    return {'frontend_assets_verified':len(frontend),'tcl_version':tcl_version,'phase13':phase13,'phase12':phase12,'status':'passed','application_version':APP_VERSION,'game_version':GAME_VERSION,'rom_sha256':digest(rom.read_bytes()),
             'emulator_exit':r.returncode,'graphics_frame_checksums':graphics,'profile':str(home)}
 
 def main():
