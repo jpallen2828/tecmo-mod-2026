@@ -21,3 +21,9 @@ def test_posix_lock_uses_nonblocking_exclusive_and_unlock():
   core.lock_session_file(file,platform='posix');core.unlock_session_file(file,platform='posix')
  assert fake.flock.call_args_list[0].args==(9,6)
  assert fake.flock.call_args_list[1].args==(9,8)
+
+def test_macos_gamecontroller_bindings_use_mesen_port_and_button_indices():
+ from app.phase14.input import macos_bindings_mask
+ bindings=[('A',0x1000),('Up',0x1008),('B',0x1101),('Start',0x1106),('Down',0x0fff)]
+ assert macos_bindings_mask(bindings,[{0,8},{1,6}])==0x3011
+ assert macos_bindings_mask(bindings,[set()])==0

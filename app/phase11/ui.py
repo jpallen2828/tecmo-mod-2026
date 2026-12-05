@@ -29,8 +29,8 @@ class Application:
         try:self.root.iconbitmap(str(resource_root()/'app.ico'))
         except tk.TclError:pass
         self.root.protocol('WM_DELETE_WINDOW',self.close);self.root.bind('<Up>',lambda e:self.move(-1) if not isinstance(e.widget,ttk.Combobox) else None);self.root.bind('<Down>',lambda e:self.move(1) if not isinstance(e.widget,ttk.Combobox) else None);self.root.bind('<Return>',lambda e:self.activate() if not isinstance(e.widget,(ttk.Combobox,tk.Entry)) else None)
-        from app.phase14.input import WinMMInput
-        self.generic_gamepad=WinMMInput(runtime_settings_path(self.home,self.manifest))
+        from app.phase14.input import platform_gamepad
+        self.generic_gamepad=platform_gamepad(runtime_settings_path(self.home,self.manifest))
         self.selected=0;self.menu_buttons=[];self.gamepad_last=0;self.xinput=self.load_xinput();self.render_splash()
         self.root.after(100,self.poll_gamepad)
 
