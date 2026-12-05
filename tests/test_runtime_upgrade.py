@@ -1,10 +1,13 @@
 import ctypes
 import json
+import sys
 import zipfile
+import pytest
 from pathlib import Path
 from unittest.mock import patch
 from app.phase11 import core
 
+@pytest.mark.skipif(sys.platform != 'win32', reason='Windows file sharing semantics')
 def test_upgrade_with_locked_old_emulator_preserves_controller_and_saves(tmp_path):
     home=tmp_path/'home';old=home/'runtime'/'mesen-2.2.1';old.mkdir(parents=True)
     old_exe=old/'Mesen.exe';old_exe.write_bytes(b'old executable')

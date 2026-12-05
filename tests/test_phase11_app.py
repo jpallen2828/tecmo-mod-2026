@@ -56,7 +56,7 @@ class SessionTests(unittest.TestCase):
         import subprocess,sys
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp);script=p/'sleep.py';script.write_text('import time; time.sleep(60)')
-            def launch(args,**kwargs):return subprocess.Popen(args,creationflags=subprocess.CREATE_NO_WINDOW,**kwargs)
+            def launch(args,**kwargs):return subprocess.Popen(args,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),**kwargs)
             first=core.GameSession(launch,p/'session.lock');second=core.GameSession(launch,p/'session.lock')
             first.start(Path(sys.executable),script,p,core.DEFAULTS)
             try:
@@ -87,6 +87,23 @@ class SessionTests(unittest.TestCase):
             p=Path(t);bundle=p/'payload.zip';bundle.write_bytes(b'corrupt')
             with self.assertRaises(core.ResourceError):core.prepare(p/'user',bundle,{'payload_sha256':'0'*64,'files':{}})
             self.assertFalse((p/'user').exists())
+    def test_macos_manifest_executable_is_verified_and_made_executable(self):
+        with tempfile.TemporaryDirectory() as t:
+            p=Path(t);bundle=p/'payload.zip';binary=b'mac emulator';rom=b'game'
+            payload={'runtime/Mesen.app/Contents/MacOS/Mesen':binary,'game/'+core.ROM_NAME:rom}
+            with zipfile.ZipFile(bundle,'w') as z:
+                for name,data in payload.items():z.writestr(name,data)
+            manifest={'files':{name:core.digest(data) for name,data in payload.items()},
+                      'payload_sha256':core.digest(bundle.read_bytes()),'emulator_sha256':core.digest(binary),
+                      'runtime_executable':'Mesen.app/Contents/MacOS/Mesen','profile':'private'}
+            with patch.object(core,'ROM_SHA',core.digest(rom)),patch.object(core.sys,'platform','darwin'):
+                exe,_,_=core.prepare(p/'home',bundle,manifest)
+                self.assertEqual(exe.read_bytes(),binary)
+                self.assertTrue(exe.stat().st_mode & 0o111)
+                exe.chmod(0o600)
+                self.assertTrue(core.prepare(p/'home',bundle,manifest)[0].stat().st_mode & 0o111)
+                manifest['runtime_executable']='../escape'
+                with self.assertRaises(core.ResourceError):core.prepare(p/'home',bundle,manifest)
     @unittest.skipUnless((ROOT/'Mesen_2.2.1_Windows.zip').exists(),'Official emulator archive is local only')
     def test_public_emulator_bootstrap_checks_official_archive(self):
         archive=(ROOT/'Mesen_2.2.1_Windows.zip').read_bytes()

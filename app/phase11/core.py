@@ -210,7 +210,14 @@ def prepare(home:Path,bundle:Path,manifest:dict,base:Path|None=None):
             else:raise ResourceError('Unexpected bundled resource')
             if not target.exists() or digest(target.read_bytes())!=expected[name]:atomic_write(target,raw)
     if manifest.get('derive_playbooks'):prepare_original_playbooks(runtime,base)
-    rom=game/ROM_NAME;exe=runtime/'Mesen.exe'
+    rom=game/ROM_NAME
+    executable=manifest.get('runtime_executable','Mesen.exe')
+    if not isinstance(executable,str):raise ResourceError('Invalid emulator path')
+    executable_path=safe_member(executable)
+    if not executable_path.parts or 'runtime/'+executable not in expected:
+        if executable!='Mesen.exe' or manifest.get('profile')!='public':
+            raise ResourceError('Emulator is missing from the resource inventory')
+    exe=runtime.joinpath(*executable_path.parts)
     if not rom.exists() and patch is not None:
         if base is None:raise MissingBaseROM('Choose your original Tecmo Bowl (USA) PRG0 ROM to prepare the game.')
         prepare_from_base(base,patch,rom)
@@ -220,6 +227,7 @@ def prepare(home:Path,bundle:Path,manifest:dict,base:Path|None=None):
         fetch_emulator(runtime)
     if not rom.is_file() or digest(rom.read_bytes())!=ROM_SHA or not exe.is_file() or digest(exe.read_bytes())!=expected_emulator:
         raise ResourceError('The prepared game or emulator is invalid')
+    if sys.platform=='darwin':exe.chmod(exe.stat().st_mode | 0o111)
     atomic_write(home/'runtime'/'current-runtime.json',(json.dumps({'name':runtime.name})+'\n').encode('utf8'))
     return exe,rom,runtime
 
