@@ -13,11 +13,12 @@ Status applies to the Intel Monterey development build. A checked item names the
 - [ ] Physical USB controller enumeration, complete bindings, onboarding persistence and keyboard input.
 - [ ] Audio, fullscreen and windowed parent application.
 - [ ] Friend-code connection and real emulator synchronization passed for two Mac processes through both local and production v2 relays with a test-only Windows filename workaround. Two Mac instances also passed the locally allowlisted v3 relay without that workaround. Windows-to-Mac play remains unverified. Production service must not be changed without approval.
+- [ ] The later dev13 package enables a pinned Mac-only v2 identity without the filename workaround. Its runtime inventory, dual-RB match preparation and duplicate-team rejection were checked, but this package has not passed a live relay or two-emulator synchronization test: the present sandbox denies loopback bind and DNS. Earlier relay results do not validate dev13.
 - [ ] Windows client regressions on Windows and Windows-to-Windows compatibility.
 - [ ] Final packaged distribution installation, launch and clean shutdown on Monterey.
 - [ ] Apple Silicon build and test on appropriate hardware.
 - [ ] Review all bundled library licenses, source obligations, deployment target, signing and notarization. Development builds are private, are not Developer ID signed, and are not notarized.
 
-Project instructions prohibit GUI and desktop automation. Visual, audio and physical-controller checks require a person to operate the app. The development app disables online until the platform-specific identity design is implemented and verified.
+Project instructions prohibit GUI and desktop automation. Visual, audio and physical-controller checks require a person to operate the app. The development app exposes Mac-only v2 online play as an unverified private candidate; the released Windows client cannot match its identity. Cross-platform v3 remains undeployed and unapproved.
 
 Apple Silicon investigation: the MesenCE source has an arm64 target, but the current package is x86-64 only and its Python, .NET, SDL and native dependencies would also need arm64 builds. Apple says arm64 cannot be run or debugged on an Intel Mac ([Apple documentation](https://developer.apple.com/documentation/apple-silicon/building-a-universal-macos-binary)). No Apple Silicon execution has been verified.

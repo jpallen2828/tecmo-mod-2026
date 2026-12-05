@@ -11,6 +11,34 @@ from .core import APP_VERSION,GAME_VERSION,ROM_SHA,SettingsStore,GameSession,Res
 
 NAVY='#081522'; PANEL='#152b43'; ORANGE='#fa7b24'; WHITE='#ffffff'; MUTED='#aabbcd'
 
+class MacButton(ttk.Button):
+    """A themed button whose colors do not depend on Aqua's native palette."""
+    serial=0
+    def __init__(self,parent,**kw):
+        type(self).serial+=1
+        self.style_name=f'Tecmo{self.serial}.TButton'
+        self._padx=18;self._pady=10;self._background='#eeeeee';self._border='#7d8790'
+        self._style=ttk.Style(parent)
+        super().__init__(parent,style=self.style_name,**kw)
+        self._update_style()
+    def _update_style(self):
+        self._style.configure(self.style_name,background=self._background,foreground='#000000',
+                              bordercolor=self._border,lightcolor=self._background,darkcolor=self._background,
+                              padding=(self._padx,self._pady))
+        self._style.map(self.style_name,background=[('disabled','#d0d0d0'),('pressed','#f5a252'),('active','#ffce9d')],
+                        foreground=[('disabled','#454545'),('pressed','#000000'),('active','#000000')])
+    def configure(self,cnf=None,**kw):
+        if cnf is not None:return super().configure(cnf,**kw)
+        if 'bg' in kw:self._background=ORANGE if kw.pop('bg')==ORANGE else '#eeeeee'
+        kw.pop('fg',None)
+        if 'highlightbackground' in kw:self._border=kw.pop('highlightbackground')
+        kw.pop('highlightthickness',None);kw.pop('wraplength',None);kw.pop('justify',None)
+        if 'padx' in kw:self._padx=kw.pop('padx')
+        if 'pady' in kw:self._pady=kw.pop('pady')
+        if 'font' in kw:self._style.configure(self.style_name,font=kw.pop('font'))
+        self._update_style()
+        return super().configure(**kw)
+
 def initial_window_size(screen_width,screen_height):
     """Use a taller normal window while keeping it within typical displays."""
     return min(1440,max(900,screen_width-80)),min(1120,max(600,screen_height-80))
@@ -28,6 +56,11 @@ class Application:
         self.root.bind('<Escape>',self.escape_fullscreen)
         self.presentation_scale=1.0
         style=ttk.Style(self.root);style.theme_use('clam');style.configure('TCombobox',fieldbackground=PANEL,background=PANEL,foreground=WHITE,arrowcolor=ORANGE,selectbackground=PANEL,selectforeground=WHITE)
+        style.map('TCombobox',fieldbackground=[('disabled','#34495e'),('readonly',PANEL)],foreground=[('disabled','#ffffff'),('readonly',WHITE)],selectbackground=[('readonly',PANEL)],selectforeground=[('readonly',WHITE)])
+        style.configure('Tecmo.TCheckbutton',background=PANEL,foreground=WHITE,indicatorcolor='#eeeeee')
+        style.map('Tecmo.TCheckbutton',background=[('active',PANEL),('disabled',PANEL)],foreground=[('disabled','#aabbcd'),('active',WHITE)])
+        self.root.option_add('*TCombobox*Listbox.background',PANEL);self.root.option_add('*TCombobox*Listbox.foreground',WHITE)
+        self.root.option_add('*TCombobox*Listbox.selectBackground',ORANGE);self.root.option_add('*TCombobox*Listbox.selectForeground','#000000')
         try:self.root.iconbitmap(str(resource_root()/'app.ico'))
         except tk.TclError:pass
         self.root.protocol('WM_DELETE_WINDOW',self.close);self.root.bind('<Up>',lambda e:self.move(-1) if not isinstance(e.widget,ttk.Combobox) else None);self.root.bind('<Down>',lambda e:self.move(1) if not isinstance(e.widget,ttk.Combobox) else None);self.root.bind('<Return>',lambda e:self.activate() if not isinstance(e.widget,(ttk.Combobox,tk.Entry)) else None)
@@ -94,8 +127,18 @@ class Application:
     def button(self,parent,text,callback):
         def activate():
             self.play_menu_sound('confirm');callback()
+        if sys.platform=='darwin':
+            button=MacButton(parent,text=text,command=activate,takefocus=True)
+            button.configure(font=('Segoe UI',14,'bold'))
+            return button
         return tk.Button(parent,text=text,command=activate,bg=PANEL,fg=WHITE,activebackground=ORANGE,activeforeground=NAVY,
                          relief='flat',bd=0,cursor='hand2',font=('Segoe UI',14,'bold'),padx=18,pady=10,takefocus=True)
+
+    def checkbutton(self,parent,**kw):
+        if sys.platform=='darwin':
+            for key in ('bg','fg','selectcolor','activebackground','activeforeground','font'):kw.pop(key,None)
+            return ttk.Checkbutton(parent,style='Tecmo.TCheckbutton',**kw)
+        return tk.Checkbutton(parent,**kw)
 
     def play_menu_sound(self,name):
         if not self.settings.get('menu_sounds',True):return
@@ -138,7 +181,7 @@ class Application:
             self.selected=self.menu_buttons.index(control);self.highlight()
     def highlight(self):
         for i,b in enumerate(self.menu_buttons):
-            if isinstance(b,ttk.Combobox):
+            if isinstance(b,(ttk.Combobox,ttk.Checkbutton)):
                 if i==self.selected:b.focus_set()
             else:b.configure(bg=ORANGE if i==self.selected else PANEL,fg=NAVY if i==self.selected else WHITE)
     def activate(self):
@@ -168,7 +211,18 @@ class Application:
         except (OSError,KeyError,ValueError,zipfile.BadZipFile) as exc:
             messagebox.showerror('Online multiplayer',str(exc));return
         self.modal=False;self.clear();self.selected=0;self.back_action=getattr(self,'online',self.render_main)
-        f=tk.Frame(self.root,bg=NAVY);f.pack(fill='both',expand=True,padx=45,pady=15)
+        outer=tk.Frame(self.root,bg=NAVY);outer.pack(fill='both',expand=True,padx=45,pady=15)
+        row=tk.Frame(outer,bg=NAVY);row.pack(side='bottom',fill='x',pady=4)
+        if sys.platform=='darwin':
+            viewport=tk.Frame(outer,bg=NAVY);viewport.pack(fill='both',expand=True)
+            scroll=ttk.Scrollbar(viewport,orient='vertical');scroll.pack(side='right',fill='y')
+            canvas=tk.Canvas(viewport,bg=NAVY,highlightthickness=0,yscrollcommand=scroll.set)
+            canvas.pack(side='left',fill='both',expand=True);scroll.configure(command=canvas.yview)
+            f=tk.Frame(canvas,bg=NAVY);window=canvas.create_window((0,0),window=f,anchor='nw')
+            f.bind('<Configure>',lambda e:canvas.configure(scrollregion=canvas.bbox('all')))
+            canvas.bind('<Configure>',lambda e:canvas.itemconfigure(window,width=e.width))
+        else:
+            f=tk.Frame(outer,bg=NAVY);f.pack(fill='both',expand=True)
         self.label(f,'ONLINE MULTIPLAYER',23,weight='bold').pack(anchor='w')
         endpoint=self.manifest.get('online_endpoint')
         invite=tk.StringVar();team=tk.StringVar(value='DEN' if role=='host' else 'JAX');book=tk.StringVar();status=tk.StringVar(value='Connecting to online services...' if role=='host' else 'Enter your friend code.')
@@ -226,7 +280,6 @@ class Application:
             self.label(f,'',10,MUTED,textvariable=opponent).pack(anchor='w',pady=(3,0))
         self.label(f,'',10,ORANGE,textvariable=invite_label).pack(anchor='w')
         self.label(f,'',10,ORANGE,textvariable=status,wraplength=820,justify='left').pack(anchor='w',pady=5)
-        row=tk.Frame(f,bg=NAVY);row.pack(fill='x',pady=4)
         state={'controller':None,'role':None,'latest':None,'generation':object(),'playing':False,'connected':False,'invite':None,'team_touched':False,'last_error':None};generation=state['generation']
         def choice():
             index=book_combo.current();return DEFAULTS[team.get()] if index<=0 else index-1
@@ -263,7 +316,8 @@ class Application:
                 self.root.clipboard_clear();self.root.clipboard_append(state['invite']);status.set('Friend code copied.')
         def back():
             state['generation']=None
-            if state['controller']:state['controller'].cancel()
+            if state['controller']:
+                state['controller'].shutdown();self.online_controller=None
             self.online()
         def update(kind,data):
             if state['generation'] is not generation:return
@@ -364,7 +418,7 @@ class Application:
                 self.label(body,'DISPLAY',18,weight='bold',bg=PANEL).pack(anchor='w',padx=20,pady=10)
                 for key,label in [('integer_scale','Use integer scaling in fullscreen'),('enhanced_graphics','Enhanced team graphics')]:
                     var=tk.BooleanVar(value=draft[key]);self._settings_controls.append(var)
-                    check=tk.Checkbutton(body,text=label,variable=var,command=lambda k=key,v=var:draft.update({k:v.get()}),bg=PANEL,fg=WHITE,selectcolor=NAVY,activebackground=PANEL,activeforeground=WHITE,font=('Segoe UI',12));check.pack(anchor='w',padx=20,pady=6);register(check)
+                    check=self.checkbutton(body,text=label,variable=var,command=lambda k=key,v=var:draft.update({k:v.get()}),bg=PANEL,fg=WHITE,selectcolor=NAVY,activebackground=PANEL,activeforeground=WHITE,font=('Segoe UI',12));check.pack(anchor='w',padx=20,pady=6);register(check)
                 self.label(body,'Aspect ratio',12,bg=PANEL).pack(anchor='w',padx=20,pady=(10,0))
                 labels={'Original proportions':'NoStretching','Standard':'Standard','Automatic':'Auto'};current=next((k for k,v in labels.items() if v==draft['aspect']),'Original proportions')
                 v=tk.StringVar(value=current);self._settings_controls.append(v);c=ttk.Combobox(body,textvariable=v,values=list(labels),state='readonly',width=28);c.pack(anchor='w',padx=20);c.bind('<<ComboboxSelected>>',lambda e:draft.update(aspect=labels[v.get()]));register(c)
@@ -372,9 +426,14 @@ class Application:
                 self.label(body,'GAME AUDIO',18,weight='bold',bg=PANEL).pack(anchor='w',padx=20,pady=10)
                 mute=tk.BooleanVar(value=draft['mute']);volume=tk.IntVar(value=draft['volume']);self._settings_controls.extend((mute,volume))
                 menu_sound=tk.BooleanVar(value=draft['menu_sounds']);self._settings_controls.append(menu_sound)
-                soundcheck=tk.Checkbutton(body,text='Menu sound effects',variable=menu_sound,command=lambda:draft.update(menu_sounds=menu_sound.get()),bg=PANEL,fg=WHITE,selectcolor=NAVY,activebackground=PANEL,activeforeground=WHITE,font=('Segoe UI',12));soundcheck.pack(anchor='w',padx=20);register(soundcheck)
-                check=tk.Checkbutton(body,text='Mute game audio',variable=mute,command=lambda:draft.update(mute=mute.get()),bg=PANEL,fg=WHITE,selectcolor=NAVY,activebackground=PANEL,activeforeground=WHITE,font=('Segoe UI',12));check.pack(anchor='w',padx=20);register(check)
-                tk.Scale(body,from_=0,to=100,orient='horizontal',variable=volume,command=lambda value:draft.update(volume=int(float(value))),length=300,bg=PANEL,fg=WHITE,highlightthickness=0,troughcolor=NAVY).pack(anchor='w',padx=20)
+                soundcheck=self.checkbutton(body,text='Menu sound effects',variable=menu_sound,command=lambda:draft.update(menu_sounds=menu_sound.get()),bg=PANEL,fg=WHITE,selectcolor=NAVY,activebackground=PANEL,activeforeground=WHITE,font=('Segoe UI',12));soundcheck.pack(anchor='w',padx=20);register(soundcheck)
+                check=self.checkbutton(body,text='Mute game audio',variable=mute,command=lambda:draft.update(mute=mute.get()),bg=PANEL,fg=WHITE,selectcolor=NAVY,activebackground=PANEL,activeforeground=WHITE,font=('Segoe UI',12));check.pack(anchor='w',padx=20);register(check)
+                if sys.platform=='darwin':
+                    volume_row=tk.Frame(body,bg=PANEL);volume_row.pack(anchor='w',padx=20)
+                    ttk.Scale(volume_row,from_=0,to=100,orient='horizontal',variable=volume,command=lambda value:draft.update(volume=int(float(value))),length=300).pack(side='left')
+                    self.label(volume_row,'',12,WHITE,textvariable=volume,bg=PANEL).pack(side='left',padx=8)
+                else:
+                    tk.Scale(body,from_=0,to=100,orient='horizontal',variable=volume,command=lambda value:draft.update(volume=int(float(value))),length=300,bg=PANEL,fg=WHITE,highlightthickness=0,troughcolor=NAVY).pack(anchor='w',padx=20)
             elif name=='CONTROLS':
                 self.label(body,'CONTROLS',18,weight='bold',bg=PANEL).pack(anchor='w',padx=20,pady=10)
                 self.label(body,'Configure keyboard, USB or gamepad bindings in the controller settings.',12,MUTED,bg=PANEL,wraplength=700).pack(anchor='w',padx=20)

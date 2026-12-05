@@ -1,5 +1,5 @@
 """Graphical match setup built on the existing verified session launcher."""
-import json,zipfile
+import json,zipfile,sys
 import tkinter as tk
 from tkinter import ttk,messagebox
 from PIL import Image,ImageTk
@@ -42,7 +42,20 @@ def render_matchup(app,mode):
   btn=app.button(grid,team_card_text(team),lambda t=team:choose_team(t));btn.configure(image=pic,compound='top',font=('Segoe UI',9,'bold'),padx=2,pady=2,wraplength=0,justify='center')
   btn.grid(row=n//6,column=n%6,padx=3,pady=3,sticky='nsew');grid.columnconfigure(n%6,weight=1);team_buttons[team]=btn;app.menu_buttons.append(btn)
  footer=tk.Frame(outer,bg=COLORS['background']);footer.pack(side='bottom',fill='x',pady=5)
- body=tk.Frame(outer,bg=COLORS['background']);body.pack(fill='both',expand=True)
+ if sys.platform=='darwin':
+  # Keep the footer reachable while allowing the complete playbook and roster
+  # to be viewed on shorter displays or when the window is resized.
+  viewport=tk.Frame(outer,bg=COLORS['background']);viewport.pack(fill='both',expand=True)
+  scroll=ttk.Scrollbar(viewport,orient='vertical');scroll.pack(side='right',fill='y')
+  canvas=tk.Canvas(viewport,bg=COLORS['background'],highlightthickness=0,yscrollcommand=scroll.set)
+  canvas.pack(side='left',fill='both',expand=True);scroll.configure(command=canvas.yview)
+  body=tk.Frame(canvas,bg=COLORS['background']);window=canvas.create_window((0,0),window=body,anchor='nw')
+  body.bind('<Configure>',lambda e:canvas.configure(scrollregion=canvas.bbox('all')))
+  canvas.bind('<Configure>',lambda e:canvas.itemconfigure(window,width=e.width))
+  canvas.bind_all('<MouseWheel>',lambda e:canvas.yview_scroll(-int(e.delta),'units') if canvas.winfo_exists() else None)
+  canvas.bind('<Destroy>',lambda e:canvas.unbind_all('<MouseWheel>'))
+ else:
+  body=tk.Frame(outer,bg=COLORS['background']);body.pack(fill='both',expand=True)
  left=tk.Frame(body,bg=COLORS['panel']);left.pack(side='left',fill='both',expand=True,padx=(3,8))
  right=tk.Frame(body,bg=COLORS['panel']);right.pack(side='left',fill='both',expand=True)
  app.label(left,'OFFENSIVE PLAYBOOK',13,weight='bold',bg=COLORS['panel']).pack(anchor='w',padx=10,pady=(5,0))

@@ -1,7 +1,7 @@
-"""Build a private, offline macOS development app from verified local inputs.
+"""Build a private macOS development app from verified local inputs.
 
-The generated app contains game data and must not be published. Online is
-intentionally disabled until platform-specific emulator identity is validated.
+The generated app contains game data and must not be published. Online v2
+supports only the pinned Intel Mac runtime, not released Windows clients.
 """
 from __future__ import annotations
 import argparse, importlib.metadata, json, os, plistlib, subprocess, sys, tempfile, zipfile
@@ -51,6 +51,10 @@ def main():
             if key in files and files[key]!=data:raise ValueError('Conflicting emulator dependency: '+name)
             files[key]=data
     runtime_inventory={name.removeprefix('runtime/'):digest(data) for name,data in files.items()}
+    from app.phase13.macos_v2 import EXECUTABLE_SHA256,RUNTIME_SHA256
+    from app.phase13.compatibility_v3 import runtime_identity
+    if digest(exe.read_bytes())!=EXECUTABLE_SHA256 or runtime_identity(runtime_inventory)!=RUNTIME_SHA256:
+        raise ValueError('macOS online runtime does not match the reviewed identity')
     files['game/'+ROM_NAME]=rom.read_bytes()
     verify_base(a.base)
     lib=extract_library(a.base.read_bytes())
@@ -90,7 +94,8 @@ def main():
       'emulator_sha256':digest(exe.read_bytes()),'runtime_executable':'Mesen','runtime_platform':'macos-x64','runtime_inventory':runtime_inventory,'graphics_pack_sha256':manifest['files']['hires.txt'],
       'payload_sha256':digest(bundle.read_bytes()),'files':{name:digest(data) for name,data in files.items()},
       'graphics_manifest_sha256':digest(json.dumps(manifest['files'],sort_keys=True,separators=(',',':')).encode()),
-      'frontend_assets':{name:digest((ui/name).read_bytes()) for name in names}}
+      'frontend_assets':{name:digest((ui/name).read_bytes()) for name in names},
+      'online_protocol':'tecmo-online-v2','online_endpoint':'wss://tecmo-private-rooms.onrender.com/'}
     (inputs/'version-manifest.json').write_text(json.dumps(version,indent=2)+'\n')
     from PIL import Image
     Image.open(ui/'app.ico').save(inputs/'app.icns',format='ICNS')
@@ -112,6 +117,6 @@ def main():
     subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
     archive=out/'Tecmo-Mod-2026-macOS-Intel-PRIVATE.zip'
     subprocess.run(['ditto','-c','-k','--sequesterRsrc','--keepParent',str(app),str(archive)],check=True)
-    print(json.dumps({'app':str(app),'archive':str(archive),'archive_sha256':digest(archive.read_bytes()),'profile':'private offline development build'},indent=2))
+    print(json.dumps({'app':str(app),'archive':str(archive),'archive_sha256':digest(archive.read_bytes()),'profile':'private Mac-only online development build'},indent=2))
 
 if __name__=='__main__':main()

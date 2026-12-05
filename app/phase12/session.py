@@ -6,13 +6,17 @@ from .startup import local_startup
 from .defaults import DEFAULTS
 from app.phase11.core import ROM_NAME,ROM_SHA,BASE_SHA,EMULATOR_SHA,atomic_write,MatchConfiguration
 
-def prepare_session(home,baseline,runtime,team1,book1,team2,book2,mode,graphics_manifest_sha,online_emulator_sha=None,online_emulation_speed=100,online_v3=None):
+def prepare_session(home,baseline,runtime,team1,book1,team2,book2,mode,graphics_manifest_sha,online_emulator_sha=None,online_emulation_speed=100,online_v3=None,online_macos_v2=None):
  if mode not in ('local','cpu','online'):raise ValueError('Unsupported match mode')
  if team1 not in TEAMS or team2 not in TEAMS or team1==team2:raise ValueError('Two distinct valid teams are required')
  if mode=='cpu' and book2!=DEFAULTS[team2]:raise ValueError('CPU must use its recommended playbook')
  if not isinstance(graphics_manifest_sha,str) or len(graphics_manifest_sha)!=64 or any(c not in '0123456789abcdef' for c in graphics_manifest_sha):raise ValueError('Missing graphics identity')
  if mode=='online':
-  if online_v3 is None:
+  if online_macos_v2 is not None:
+   if online_v3 is not None or not isinstance(online_macos_v2,dict) or set(online_macos_v2)!={'executable','inventory'}:raise ValueError('Invalid macOS runtime information')
+   from app.phase13.macos_v2 import verify_macos_runtime
+   mac_compatibility=verify_macos_runtime(runtime,online_macos_v2['executable'],online_macos_v2['inventory'],online_emulator_sha)
+  elif online_v3 is None:
    if not isinstance(online_emulator_sha,str) or len(online_emulator_sha)!=64 or not (runtime/'Mesen.exe').is_file() or sha((runtime/'Mesen.exe').read_bytes())!=online_emulator_sha:raise ValueError('Online emulator identity is not verified')
   else:
    from app.phase13.compatibility_v3 import runtime_identity,verify_runtime
@@ -34,6 +38,7 @@ def prepare_session(home,baseline,runtime,team1,book1,team2,book2,mode,graphics_
   config['gameplay_settings']['cheats']=False
   from app.phase13.identity import online_identity
   config['online_identity']=online_identity(graphics_manifest_sha,local_startup(team1,team2).encode('utf8'),online_emulator_sha)
+  if online_macos_v2 is not None:config['online_identity']['application_compatibility']=mac_compatibility
   if online_v3 is not None:
    from app.phase13.compatibility_v3 import PROTOCOL_V3,validate_v3
    config['online_identity'].update(protocol_version=PROTOCOL_V3,platform=online_v3['platform'],runtime_sha256=runtime_hash)

@@ -55,7 +55,7 @@ emu.addEventCallback(graphics,emu.eventType.endFrame)
     if values[0]==values[1]:raise RuntimeError('Graphics pack did not affect the match gameplay frame')
     return {'disabled_checksum':values[0],'enabled_checksum':values[1]}
 
-def selftest(home,bundle,manifest,base=None):
+def selftest(home,bundle,manifest,base=None,skip_online=False):
     import tkinter
     tcl_version=tkinter.Tcl().eval('info patchlevel')
     frontend=manifest.get('frontend_assets',{})
@@ -93,7 +93,9 @@ def selftest(home,bundle,manifest,base=None):
         if cpu_result.returncode!=0:raise RuntimeError(f'Phase 12 CPU startup failed ({cpu_result.returncode})')
         phase12={'match_sha256':digest(match.read_bytes()),'startup_exit':result.returncode,'cpu_startup_exit':cpu_result.returncode,'graphics':headless_match_graphics(exe,runtime,match,home)}
     phase13=None
-    if manifest.get('online_protocol'):
+    if manifest.get('online_protocol') and skip_online:
+        phase13={'status':'skipped','reason':'online test explicitly skipped'}
+    elif manifest.get('online_protocol'):
         if sys.platform=='win32' and not tcl_version.startswith('8.6.'):raise RuntimeError('Bundled Tcl runtime is unavailable')
         import asyncio
         from app.phase13.selftest import selftest_online
@@ -102,11 +104,11 @@ def selftest(home,bundle,manifest,base=None):
             'emulator_exit':r.returncode,'graphics_frame_checksums':graphics,'profile':str(home)}
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--self-test',action='store_true');parser.add_argument('--home',type=Path);parser.add_argument('--result',type=Path);parser.add_argument('--base',type=Path)
+    parser=argparse.ArgumentParser();parser.add_argument('--self-test',action='store_true');parser.add_argument('--skip-online',action='store_true',help='Skip the network portion of the headless self-test');parser.add_argument('--home',type=Path);parser.add_argument('--result',type=Path);parser.add_argument('--base',type=Path)
     args=parser.parse_args();resources=resource_root();home=args.home or app_home()
     manifest=json.loads((resources/'version-manifest.json').read_text(encoding='utf8'));bundle=resources/'private-payload.zip'
     if args.self_test:
-        try:result=selftest(home,bundle,manifest,args.base)
+        try:result=selftest(home,bundle,manifest,args.base,skip_online=args.skip_online)
         except Exception as exc:
             result={'status':'failed','error':str(exc)}
             if args.result:args.result.parent.mkdir(parents=True,exist_ok=True);args.result.write_text(json.dumps(result,indent=2)+'\n')

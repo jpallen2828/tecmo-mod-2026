@@ -16,6 +16,7 @@ makefile=$(mktemp "${TMPDIR:-/tmp}/tecmo-make.XXXXXXXX")
 trap 'rm -f "$makefile"' EXIT HUP INT TERM
 printf '.PHONY: all ui core\n' > "$makefile"
 export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}"
+python3 "$(dirname "$0")/macos_patch_mesence.py" "$source_dir"
 cd "$source_dir"
 make -j "${TECMO_BUILD_JOBS:-4}" -f Makefile -f "$makefile" core
 case "$(uname -m)" in x86_64) arch=x64 ;; arm64) arch=arm64 ;; *) echo 'Unsupported architecture' >&2; exit 1 ;; esac

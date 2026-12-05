@@ -11,7 +11,8 @@ from .protocol import canonical,parse_control,token
 class OnlineCoordinator:
  def __init__(self,home,resources,manifest,settings,notify,headless=False,v3_approved=None):
   self.home=home;self.exe,self.baseline,self.runtime=resources;self.manifest=manifest;self.settings=settings;self.notify=notify
-  self.headless=headless;self.ipc_peer=None;self.ipc_lock=None;self.v3_approved=v3_approved or {}
+  from .compatibility_v3 import APPROVED_RUNTIMES
+  self.headless=headless;self.ipc_peer=None;self.ipc_lock=None;self.v3_approved=APPROVED_RUNTIMES if v3_approved is None else v3_approved
   self.session=GameSession(lockfile=home/'game-session.lock');self.loop=None;self.room=None;self.task=None;self.state=None;self.match=None;self.sent_identity=None;self.sent_prepared=None;self.closed=False;self.want_ready=False;self.confirmed_ready=False
  def emit(self,kind,**data):self.notify(kind,data)
  def start(self,url,role,invite,team,book):
@@ -60,9 +61,9 @@ class OnlineCoordinator:
   if protocol==PROTOCOL_V3 and not self.v3_approved:raise ValueError('No approved v3 emulator runtimes configured')
   opts={'protocol':PROTOCOL_V3,'approved':self.v3_approved} if protocol==PROTOCOL_V3 else {}
   self.room=await (RoomClient.host(url,local,on_retry=retry,**opts) if role=='host' else RoomClient.join(url,invite,local,on_retry=retry,**opts))
-  self.emit('room',role=role,invite=self.room.invite if role=='host' else None)
-  await self.room.selection(team,book)
   try:
+   self.emit('room',role=role,invite=self.room.invite if role=='host' else None)
+   await self.room.selection(team,book)
    while True:
     state=await self.room.receive()
     if state['type']=='selection_rejected':
@@ -77,7 +78,8 @@ class OnlineCoordinator:
     if len(selections)==2:
      h=selections['host'];g=selections['guest']
      v3={'platform':self.manifest['runtime_platform'],'executable':self.manifest['runtime_executable'],'inventory':self.manifest['runtime_inventory'],'approved':self.v3_approved} if protocol==PROTOCOL_V3 else None
-     match=prepare_session(self.home,self.baseline,self.runtime,h['team'],h['playbook'],g['team'],g['playbook'],'online',self.manifest['graphics_manifest_sha256'],self.manifest['emulator_sha256'],300 if self.headless else 100,online_v3=v3)
+     mac_v2={'executable':self.manifest['runtime_executable'],'inventory':self.manifest['runtime_inventory']} if protocol=='tecmo-online-v2' and self.manifest.get('runtime_platform')=='macos-x64' else None
+     match=prepare_session(self.home,self.baseline,self.runtime,h['team'],h['playbook'],g['team'],g['playbook'],'online',self.manifest['graphics_manifest_sha256'],self.manifest['emulator_sha256'],300 if self.headless else 100,online_v3=v3,online_macos_v2=mac_v2)
      self.match=match;identity=match[2]['online_identity'];identifier=canonical(identity)
      if self.sent_identity!=identifier:
       self.sent_identity=identifier;self.sent_prepared=None;await self.room.identity(identity);continue

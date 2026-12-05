@@ -61,6 +61,13 @@ class FakeWidget:
  def columnconfigure(self,*args,**kwargs):pass
  def configure(self,**kwargs):self.options.update(kwargs)
  def bind(self,event,callback):self.handlers[event]=callback
+ def bind_all(self,event,callback):self.handlers[event]=callback
+ def unbind_all(self,event):self.handlers.pop(event,None)
+ def create_window(self,*args,**kwargs):return 1
+ def yview(self,*args):pass
+ def yview_scroll(self,*args):pass
+ def bbox(self,*args):return (0,0,100,100)
+ def itemconfigure(self,*args,**kwargs):pass
  def set(self,value):self.value=value
  def get(self):return self.value
  def current(self,index=None):
@@ -86,7 +93,7 @@ class MatchScreenTests(unittest.TestCase):
   import json
   rows=json.loads((Path(__file__).resolve().parents[1]/'data/ratings/phase9/approved-264.json').read_text(encoding='utf8'))['entries']
   app=FakeApplication();FakeWidget.instances=[]
-  with patch.object(matchup,'load_roster',return_value=rows),patch.object(matchup,'image',return_value=object()),patch.object(matchup.tk,'Frame',FakeWidget),patch.object(matchup.tk,'Label',FakeWidget),patch.object(matchup.tk,'IntVar',FakeVar),patch.object(matchup.tk,'StringVar',FakeVar),patch.object(matchup.ttk,'Combobox',FakeWidget):
+  with patch.object(matchup,'load_roster',return_value=rows),patch.object(matchup,'image',return_value=object()),patch.object(matchup.tk,'Frame',FakeWidget),patch.object(matchup.tk,'Label',FakeWidget),patch.object(matchup.tk,'Canvas',FakeWidget),patch.object(matchup.ttk,'Scrollbar',FakeWidget),patch.object(matchup.tk,'IntVar',FakeVar),patch.object(matchup.tk,'StringVar',FakeVar),patch.object(matchup.ttk,'Combobox',FakeWidget):
    matchup.render_matchup(app,'local');names=[name for name,_ in app.buttons]
    self.assertEqual(sum(any(name.startswith(t+'\n') for t in TEAM_ORDER) for name in names),12)
    self.assertIn('START GAME',names);start=next(b for name,b in app.buttons if name=='START GAME')
@@ -129,7 +136,7 @@ class OnlineScreenTests(unittest.TestCase):
   def forget(self):pass
   FakeWidget.pack_forget=forget
   app=OnlineApp();FakeWidget.instances=[]
-  with patch('app.phase11.ui.messagebox.showerror',side_effect=AssertionError('Unexpected UI error')),patch('app.phase11.ui.tk.Frame',FakeWidget),patch('app.phase11.ui.tk.Label',FakeWidget),patch('app.phase11.ui.tk.Entry',FakeWidget),patch('app.phase11.ui.tk.StringVar',FakeVar),patch('app.phase11.ui.ttk.Combobox',FakeWidget),patch('app.phase14.matchup.image',return_value=object()),patch('app.phase14.matchup.load_roster',return_value=json.loads((ROOT/'data/ratings/phase9/approved-264.json').read_text())['entries']),patch('app.phase11.ui.threading.Thread') as thread:
+  with patch('app.phase11.ui.messagebox.showerror',side_effect=AssertionError('Unexpected UI error')),patch('app.phase11.ui.tk.Frame',FakeWidget),patch('app.phase11.ui.tk.Canvas',FakeWidget),patch('app.phase11.ui.ttk.Scrollbar',FakeWidget),patch('app.phase11.ui.tk.Label',FakeWidget),patch('app.phase11.ui.tk.Entry',FakeWidget),patch('app.phase11.ui.tk.StringVar',FakeVar),patch('app.phase11.ui.ttk.Combobox',FakeWidget),patch('app.phase14.matchup.image',return_value=object()),patch('app.phase14.matchup.load_roster',return_value=json.loads((ROOT/'data/ratings/phase9/approved-264.json').read_text())['entries']),patch('app.phase11.ui.threading.Thread') as thread:
    Application.render_online(app,'guest')
    self.assertEqual([x[0] for x in app.buttons[:12]],list(TEAM_ORDER))
    entry=next(w for w in FakeWidget.instances if '<Button-1>' in w.handlers)
