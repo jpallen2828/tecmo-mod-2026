@@ -6,14 +6,14 @@ from services.phase13.server import RoomServer
 from app.phase11.core import prepare,translate_settings,DEFAULTS
 from .coordinator import OnlineCoordinator
 
-async def selftest_online(home,bundle,manifest,base=None):
+async def selftest_online(home,bundle,manifest,base=None,v3_approved=None):
  loop=asyncio.get_running_loop();events={'host':[],'guest':[]};agents=[];server=None
  url=manifest.get('online_endpoint')
  if url:
   from .bridge import validate_production_endpoint
   validate_production_endpoint(url)
  else:
-  server=await serve(RoomServer().handler,'127.0.0.1',0,compression=None,max_size=65536,max_queue=8)
+  server=await serve(RoomServer(v3_approved=v3_approved).handler,'127.0.0.1',0,compression=None,max_size=65536,max_queue=8)
   url='ws://127.0.0.1:'+str(server.sockets[0].getsockname()[1])
  def callback(role):
   def send(kind,data):loop.call_soon_threadsafe(events[role].append,(kind,data))
@@ -32,7 +32,7 @@ async def selftest_online(home,bundle,manifest,base=None):
   for role in ('host','guest'):
    peer_home=home/('online-selftest-'+role)
    exe,rom,runtime=prepare(peer_home,bundle,manifest,base);translate_settings(runtime,DEFAULTS)
-   agents.append(OnlineCoordinator(peer_home,(exe,rom,runtime),manifest,DEFAULTS,callback(role),headless=True))
+   agents.append(OnlineCoordinator(peer_home,(exe,rom,runtime),manifest,DEFAULTS,callback(role),headless=True,v3_approved=v3_approved))
   host,guest=agents;host.start(url,'host',None,'DEN',5)
   invite=(await wait('host',lambda k,d:k=='room'))['invite'];guest.start(url,'guest',invite,'JAX',5)
   for role in ('host','guest'):await wait(role,lambda k,d:k=='state' and d['state']['verified'] and len(d['state']['selections'])==2)

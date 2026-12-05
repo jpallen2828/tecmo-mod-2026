@@ -3,17 +3,19 @@
 Development only until native emulator hardening and end-to-end validation pass.
 """
 from __future__ import annotations
-import argparse,asyncio,ipaddress,os,random,signal,ssl,time
+import argparse,asyncio,ipaddress,json,os,random,signal,ssl,time
 from dataclasses import dataclass,field
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
 from app.phase13.protocol import PROTOCOL,MAX_MESSAGE,parse_control,validate_identity,validate_selection,validate_token,friend_code,canonical
+from app.phase13.compatibility_v3 import PLATFORMS,PROTOCOL_V3,validate_v3,compatible_v3,compatible_configurations_v3
 ROOM_TTL=600; IDLE_TIMEOUT=300; MAX_ROOMS=32; MAX_CONNECTIONS=96; MAX_PER_ADDRESS=4
 
 @dataclass
 class Room:
  code:str
  host:object
+ protocol:str=PROTOCOL
  created:float=field(default_factory=time.monotonic)
  guest:object=None
  selections:dict=field(default_factory=dict)
@@ -33,10 +35,14 @@ class Room:
  lock:asyncio.Lock=field(default_factory=asyncio.Lock)
 
 class RoomServer:
- def __init__(self,transport_delay=0,transport_jitter=0,managed_proxy=False):self.rooms={};self.attempts={};self.connections={};self.active=0;self.managed_proxy=managed_proxy;self.lock=asyncio.Lock();self.transport_delay=transport_delay;self.transport_jitter=transport_jitter;self.random=random.Random(0)
+ def __init__(self,transport_delay=0,transport_jitter=0,managed_proxy=False,v3_approved=None):self.rooms={};self.attempts={};self.connections={};self.active=0;self.managed_proxy=managed_proxy;self.lock=asyncio.Lock();self.transport_delay=transport_delay;self.transport_jitter=transport_jitter;self.random=random.Random(0);self.v3_approved=v3_approved or {}
  async def send(self,ws,obj):await asyncio.wait_for(ws.send(canonical(obj)),5)
  def state(self,room):
-  return {'type':'state','connected':{'host':room.host is not None,'guest':room.guest is not None},'selections':room.selections.copy(),'ready':room.ready.copy(),'verified':len(room.identities)==2 and room.identities.get('host')==room.identities.get('guest'),'identity_mismatches':([k for k in room.identities['host'] if room.identities['host'][k]!=room.identities['guest'][k]] if len(room.identities)==2 else []),'relay':room.relay}
+  both=len(room.identities)==2
+  excluded={'platform','emulator_sha256','runtime_sha256'} if room.protocol==PROTOCOL_V3 else set()
+  mismatches=([k for k in room.identities['host'] if k not in excluded and room.identities['host'][k]!=room.identities['guest'][k]] if both else [])
+  verified=both and (compatible_v3(room.identities['host'],room.identities['guest'],self.v3_approved) if room.protocol==PROTOCOL_V3 else room.identities['host']==room.identities['guest'])
+  return {'type':'state','connected':{'host':room.host is not None,'guest':room.guest is not None},'selections':room.selections.copy(),'ready':room.ready.copy(),'verified':verified,'identity_mismatches':mismatches,'relay':room.relay}
  async def broadcast(self,room,obj):
   for ws in (room.host,room.guest):
    if ws is not None:await self.send(ws,obj)
@@ -65,20 +71,21 @@ class RoomServer:
     if self.active>=MAX_CONNECTIONS or self.connections.get(key,0)>=MAX_PER_ADDRESS:raise ValueError('Room service is busy')
     self.rate_limit(key);self.active+=1;self.connections[key]=self.connections.get(key,0)+1;counted=True
    request=parse_control(await asyncio.wait_for(ws.recv(),10))
-   if request=={'type':'create','protocol':PROTOCOL}:
+   valid_protocols={PROTOCOL}|({PROTOCOL_V3} if self.v3_approved else set())
+   if set(request)=={'type','protocol'} and request['type']=='create' and isinstance(request['protocol'],str) and request['protocol'] in valid_protocols:
     async with self.lock:
      if len(self.rooms)>=MAX_ROOMS:raise ValueError('Room service is at capacity')
      code=friend_code()
      while code in self.rooms:code=friend_code()
-     room=Room(code,ws);self.rooms[code]=room;role='host'
-    await self.send(ws,{'type':'created','invite':code,'role':'host','protocol':PROTOCOL})
-   elif set(request)=={'type','protocol','invite'} and request['type']=='join' and request['protocol']==PROTOCOL:
+     room=Room(code,ws,protocol=request['protocol']);self.rooms[code]=room;role='host'
+    await self.send(ws,{'type':'created','invite':code,'role':'host','protocol':room.protocol})
+   elif set(request)=={'type','protocol','invite'} and request['type']=='join' and isinstance(request['protocol'],str) and request['protocol'] in valid_protocols:
     code=validate_token(request['invite'])
     async with self.lock:
      room=self.rooms.get(code)
-     if room is None or time.monotonic()-room.created>ROOM_TTL or room.guest is not None:raise ValueError('Room unavailable')
+     if room is None or room.protocol!=request['protocol'] or time.monotonic()-room.created>ROOM_TTL or room.guest is not None:raise ValueError('Room unavailable')
      room.guest=ws;role='guest'
-    await self.send(ws,{'type':'joined','role':'guest','protocol':PROTOCOL})
+    await self.send(ws,{'type':'joined','role':'guest','protocol':room.protocol})
     async with room.lock:await self.broadcast(room,self.state(room))
    else:raise ValueError('Invalid room request')
    while True:
@@ -118,14 +125,14 @@ class RoomServer:
        room.hash_challenge=None;await self.send(room.host,msg);continue
       raise ValueError('Match is already locked')
      if kind=='identity' and set(msg)=={'type','identity'}:
-      room.identities[role]=validate_identity(msg['identity']);room.ready.clear();room.prepared.clear()
+      room.identities[role]=validate_v3(msg['identity'],self.v3_approved) if room.protocol==PROTOCOL_V3 else validate_identity(msg['identity']);room.ready.clear();room.prepared.clear()
      elif kind=='selection' and set(msg)=={'type','team','playbook'}:
       choice=validate_selection(msg['team'],msg['playbook']);other='guest' if role=='host' else 'host'
       if room.selections.get(other,{}).get('team')==choice['team']:
        await self.send(ws,{'type':'selection_rejected','message':'The other player already selected that team.'});continue
       room.selections[role]=choice;room.ready.clear();room.prepared.clear()
      elif kind=='ready' and set(msg)=={'type','ready'} and type(msg['ready']) is bool:
-      if msg['ready'] and (len(room.selections)!=2 or len(room.identities)!=2 or room.identities.get('host')!=room.identities.get('guest')):raise ValueError('Selections or compatibility are incomplete')
+      if msg['ready'] and (len(room.selections)!=2 or not self.state(room)['verified']):raise ValueError('Selections or compatibility are incomplete')
       room.ready[role]=msg['ready'];room.prepared.clear()
      elif kind=='prepared' and set(msg)=={'type','configuration'}:
       config=msg['configuration']
@@ -138,7 +145,8 @@ class RoomServer:
       if config.get('online_identity')!=room.identities[role]:raise ValueError('Prepared identity differs')
       room.prepared[role]=config
       if len(room.prepared)==2:
-       if room.prepared['host']!=room.prepared['guest']:raise ValueError('Prepared match identities differ')
+       equal=compatible_configurations_v3(room.prepared['host'],room.prepared['guest'],self.v3_approved) if room.protocol==PROTOCOL_V3 else room.prepared['host']==room.prepared['guest']
+       if not equal:raise ValueError('Prepared match identities differ')
        room.relay=True
      else:raise ValueError('Invalid message')
      await self.broadcast(room,self.state(room))
@@ -160,8 +168,20 @@ class RoomServer:
      try:await self.send(peer,{'type':'closed','reason':'Opponent disconnected or room closed'});await peer.close()
      except ConnectionClosed:pass
 
+def read_v3_allowlist(path):
+ with open(path,encoding='utf8') as f:data=json.load(f)
+ if not isinstance(data,dict) or not data or set(data)-PLATFORMS:raise ValueError('Invalid v3 platform allowlist')
+ result={}
+ for platform,pairs in data.items():
+  if not isinstance(pairs,list) or not pairs:raise ValueError('Empty v3 platform allowlist')
+  result[platform]=set()
+  for pair in pairs:
+   if not isinstance(pair,list) or len(pair)!=2 or any(not isinstance(h,str) or len(h)!=64 or any(c not in '0123456789abcdef' for c in h) for h in pair):raise ValueError('Invalid v3 runtime pair')
+   result[platform].add(tuple(pair))
+ return result
+
 async def main():
- p=argparse.ArgumentParser();p.add_argument('--host',default='127.0.0.1');p.add_argument('--port',type=int,default=8765);p.add_argument('--cert');p.add_argument('--key');p.add_argument('--local-insecure',action='store_true');p.add_argument('--render-proxy',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--host',default='127.0.0.1');p.add_argument('--port',type=int,default=8765);p.add_argument('--cert');p.add_argument('--key');p.add_argument('--local-insecure',action='store_true');p.add_argument('--render-proxy',action='store_true');p.add_argument('--v3-allowlist');a=p.parse_args()
  if a.render_proxy:
   if a.local_insecure or a.cert or a.key or os.environ.get('RENDER')!='true':raise SystemExit('Managed proxy mode requires the Render environment and no direct TLS flags')
   a.host='0.0.0.0';a.port=int(os.environ['PORT']);context=None
@@ -171,7 +191,7 @@ async def main():
  else:
   if not a.cert or not a.key:raise SystemExit('TLS certificate and key are required')
   context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.minimum_version=ssl.TLSVersion.TLSv1_2;context.load_cert_chain(a.cert,a.key)
- server=RoomServer(managed_proxy=a.render_proxy)
+ server=RoomServer(managed_proxy=a.render_proxy,v3_approved=read_v3_allowlist(a.v3_allowlist) if a.v3_allowlist else None)
  def health(connection,request):
   if request.path=='/health':return connection.respond(200,'ok\n')
   if request.path!='/':return connection.respond(404,'Not found\n')

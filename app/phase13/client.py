@@ -3,33 +3,37 @@ from __future__ import annotations
 import json
 from .bridge import connect_retry
 from .protocol import PROTOCOL,canonical,parse_control,validate_identity,validate_selection,validate_token
+from .compatibility_v3 import PROTOCOL_V3,validate_v3
 
 class RoomClient:
- def __init__(self,ws,role,invite=None):self.ws=ws;self.role=role;self.invite=invite;self.locked=False
+ def __init__(self,ws,role,invite=None,protocol=PROTOCOL,approved=None):self.ws=ws;self.role=role;self.invite=invite;self.locked=False;self.protocol=protocol;self.approved=approved or {}
  @classmethod
- async def host(cls,url,allow_local_insecure=False,ssl_context=None,on_retry=None):
+ async def host(cls,url,allow_local_insecure=False,ssl_context=None,on_retry=None,protocol=PROTOCOL,approved=None):
   ws=await connect_retry(url,allow_local_insecure,ssl_context,on_retry)
   try:
-   await ws.send(canonical({'type':'create','protocol':PROTOCOL}));reply=parse_control(await ws.recv())
+   if protocol not in (PROTOCOL,PROTOCOL_V3):raise ValueError('Unsupported protocol')
+   await ws.send(canonical({'type':'create','protocol':protocol}));reply=parse_control(await ws.recv())
    if reply.get('type')=='error':raise ValueError(str(reply.get('message','Room service unavailable'))[:160])
-   if set(reply)!={'type','protocol','role','invite'} or reply['type']!='created' or reply['role']!='host' or reply['protocol']!=PROTOCOL:raise ValueError('Invalid room creation response')
-   return cls(ws,'host',validate_token(reply['invite']))
+   if set(reply)!={'type','protocol','role','invite'} or reply['type']!='created' or reply['role']!='host' or reply['protocol']!=protocol:raise ValueError('Invalid room creation response')
+   return cls(ws,'host',validate_token(reply['invite']),protocol,approved)
   except BaseException:await ws.close();raise
  @classmethod
- async def join(cls,url,invite,allow_local_insecure=False,ssl_context=None,on_retry=None):
+ async def join(cls,url,invite,allow_local_insecure=False,ssl_context=None,on_retry=None,protocol=PROTOCOL,approved=None):
   invite=validate_token(invite);ws=await connect_retry(url,allow_local_insecure,ssl_context,on_retry)
   try:
-   await ws.send(canonical({'type':'join','protocol':PROTOCOL,'invite':invite}));reply=parse_control(await ws.recv())
+   if protocol not in (PROTOCOL,PROTOCOL_V3):raise ValueError('Unsupported protocol')
+   await ws.send(canonical({'type':'join','protocol':protocol,'invite':invite}));reply=parse_control(await ws.recv())
    if reply.get('type')=='error':raise ValueError(reply.get('message','Room unavailable'))
-   if reply!={'type':'joined','role':'guest','protocol':PROTOCOL}:raise ValueError('Invalid room join response')
-   return cls(ws,'guest',invite)
+   if reply!={'type':'joined','role':'guest','protocol':protocol}:raise ValueError('Invalid room join response')
+   return cls(ws,'guest',invite,protocol,approved)
   except BaseException:await ws.close();raise
  async def selection(self,team,playbook):
   if self.locked:raise ValueError('Match is locked')
   item=validate_selection(team,playbook);await self.ws.send(canonical({'type':'selection',**item}))
  async def identity(self,value):
   if self.locked:raise ValueError('Match is locked')
-  await self.ws.send(canonical({'type':'identity','identity':validate_identity(value)}))
+  identity=validate_v3(value,self.approved) if self.protocol==PROTOCOL_V3 else validate_identity(value)
+  await self.ws.send(canonical({'type':'identity','identity':identity}))
  async def ready(self,value):
   if self.locked or type(value) is not bool:raise ValueError('Invalid readiness')
   await self.ws.send(canonical({'type':'ready','ready':value}))
