@@ -37,7 +37,10 @@ def resource_root()->Path:
     return Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 
 def app_home()->Path:
+    if sys.platform=='darwin':
+        return Path.home()/'Library'/'Application Support'/'Tecmo Mod 2026'
     return Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData/Local')))/'Tecmo Mod 2026'
+
 
 def normalize_settings(value):
     if not isinstance(value,dict):raise ValueError('Settings must be an object')
@@ -315,24 +318,43 @@ def command(exe:Path,rom:Path,settings:dict,configure=False,script=None,online_c
     if not configure:args.append('--fullscreen')
     return args
 
+def lock_session_file(file,platform=None):
+    """Acquire a nonblocking process lock for the lifetime of an open file."""
+    platform=os.name if platform is None else platform
+    if platform=='nt':
+        import msvcrt
+        file.seek(0);msvcrt.locking(file.fileno(),msvcrt.LK_NBLCK,1)
+    else:
+        import fcntl
+        fcntl.flock(file.fileno(),fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+def unlock_session_file(file,platform=None):
+    platform=os.name if platform is None else platform
+    if platform=='nt':
+        import msvcrt
+        file.seek(0);msvcrt.locking(file.fileno(),msvcrt.LK_UNLCK,1)
+    else:
+        import fcntl
+        fcntl.flock(file.fileno(),fcntl.LOCK_UN)
+
 class GameSession:
     def __init__(self,popen=subprocess.Popen,lockfile:Path|None=None):
         self.process=None;self._popen=popen;self.lockfile=lockfile;self._lock=None;self._runtime=None;self._job=None
     def _acquire(self):
         if self.lockfile is None:return
-        import msvcrt
         self.lockfile.parent.mkdir(parents=True,exist_ok=True)
         f=self.lockfile.open('a+b')
         if f.tell()==0:f.write(b'\0');f.flush()
         f.seek(0)
-        try:msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
+        try:
+            lock_session_file(f)
         except OSError as exc:f.close();raise ResourceError('Another Tecmo Mod game session is already running.') from exc
         self._lock=f
     def _release(self):
         lock=self._lock;self._lock=None
         if lock is not None:
-            import msvcrt
-            try:lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
+            try:
+                unlock_session_file(lock)
             finally:lock.close()
     def start(self,exe,rom,runtime,settings,configure=False,script=None,online_config=None,headless=False):
         if self.process is not None and self.poll() is None:raise ResourceError('A game session is already running.')
