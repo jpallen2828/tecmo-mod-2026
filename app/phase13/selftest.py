@@ -7,6 +7,9 @@ from app.phase11.core import prepare,translate_settings,DEFAULTS
 from .coordinator import OnlineCoordinator
 
 async def selftest_online(home,bundle,manifest,base=None,v3_approved=None):
+ if manifest.get('online_protocol')=='tecmo-online-v3' and v3_approved is None:
+  from .compatibility_v3 import APPROVED_RUNTIMES
+  v3_approved=APPROVED_RUNTIMES
  loop=asyncio.get_running_loop();events={'host':[],'guest':[]};agents=[];server=None
  url=manifest.get('online_endpoint')
  if url:

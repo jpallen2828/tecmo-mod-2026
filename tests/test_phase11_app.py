@@ -99,9 +99,10 @@ class SessionTests(unittest.TestCase):
             with patch.object(core,'ROM_SHA',core.digest(rom)),patch.object(core.sys,'platform','darwin'):
                 exe,_,_=core.prepare(p/'home',bundle,manifest)
                 self.assertEqual(exe.read_bytes(),binary)
-                self.assertTrue(exe.stat().st_mode & 0o111)
+                if core.os.name!='nt':self.assertTrue(exe.stat().st_mode & 0o111)
                 exe.chmod(0o600)
-                self.assertTrue(core.prepare(p/'home',bundle,manifest)[0].stat().st_mode & 0o111)
+                again=core.prepare(p/'home',bundle,manifest)[0]
+                if core.os.name!='nt':self.assertTrue(again.stat().st_mode & 0o111)
                 manifest['runtime_executable']='../escape'
                 with self.assertRaises(core.ResourceError):core.prepare(p/'home',bundle,manifest)
     @unittest.skipUnless((ROOT/'Mesen_2.2.1_Windows.zip').exists(),'Official emulator archive is local only')

@@ -25,7 +25,7 @@ def icon(path):
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--profile',choices=['private','public'],default='private');parser.add_argument('--revision',default='final')
-    parser.add_argument('--phase12',action='store_true');parser.add_argument('--phase13',action='store_true');parser.add_argument('--phase131',action='store_true');parser.add_argument('--phase14',action='store_true');parser.add_argument('--celebrations',action='store_true');parser.add_argument('--emulator-executable',type=Path);parser.add_argument('--service-endpoint');parser.add_argument('--allow-unconfigured-online',action='store_true');parser.add_argument('--approved-assets',type=Path);parser.add_argument('--rights-confirmed',action='store_true');parser.add_argument('--full-release',action='store_true',help='Complete one-file build; requires confirmed distribution rights');parser.add_argument('--internal-restricted-test',action='store_true',help='Local technical fixture only; output is not approved for distribution');parser.add_argument('--online-v3',action='store_true',help='Use reviewed v3 runtime policy instead of v2');args=parser.parse_args()
+    parser.add_argument('--phase12',action='store_true');parser.add_argument('--phase13',action='store_true');parser.add_argument('--phase131',action='store_true');parser.add_argument('--phase14',action='store_true');parser.add_argument('--celebrations',action='store_true');parser.add_argument('--emulator-executable',type=Path);parser.add_argument('--service-endpoint');parser.add_argument('--allow-unconfigured-online',action='store_true');parser.add_argument('--approved-assets',type=Path);parser.add_argument('--rights-confirmed',action='store_true');parser.add_argument('--full-release',action='store_true',help='Complete one-file build; requires confirmed distribution rights');parser.add_argument('--internal-restricted-test',action='store_true',help='Local technical fixture only; output is not approved for distribution');parser.add_argument('--online-v3',action='store_true',help='Use reviewed v3 runtime policy instead of v2');parser.add_argument('--windows-native-dependencies',type=Path,help='Verified native dependency ZIP for v3');parser.add_argument('--base-rom',type=Path,default=ROOT/'Tecmo Bowl (USA).nes');parser.add_argument('--controller-setup-executable',type=Path,default=ROOT/'builds/phase14/controller-setup-native/Mesen.exe');parser.add_argument('--windows-toolchain',type=Path,default=ROOT/'builds/phase13/toolchain/ucrt64');args=parser.parse_args()
     if args.full_release:
         if args.profile!='private' or not args.rights_confirmed or not args.celebrations or not args.service_endpoint:raise ValueError('Full release requires the complete profile, owner-confirmed rights, celebrations and production endpoint')
         if args.internal_restricted_test:raise ValueError('Internal test cannot be a release')
@@ -64,11 +64,11 @@ def main():
     files={}
     if args.profile=='private':
         files['runtime/Mesen.exe']=emulator
-        if args.phase14:files['runtime/MesenControllerSetup.exe']=ROOT/'builds/phase14/controller-setup-native/Mesen.exe'
+        if args.phase14:files['runtime/MesenControllerSetup.exe']=args.controller_setup_executable
         files['game/'+ROM_NAME]=rom
         if args.phase12 or args.phase13:
             from app.phase12.playbooks import extract_library,LIBRARY_SHA,MASTER_SHA,METADATA_SHA
-            library=extract_library((ROOT/'Tecmo Bowl (USA).nes').read_bytes())
+            library=extract_library(args.base_rom.read_bytes())
             if digest(library)!=LIBRARY_SHA:raise ValueError('Original playbook library mismatch')
             files['runtime/phase12/playbooks.bin']=library
             for name,path,expected in [('rb2-metadata.json',ROOT/'data/rosters/phase12/rb2-metadata.json',METADATA_SHA),('approved-264.json',ROOT/'data/ratings/phase9/approved-264.json',MASTER_SHA)]:
@@ -98,14 +98,20 @@ def main():
                     if name!='game/patch.json' and digest(data)!=pack_manifest['files'][Path(name).name]:raise ValueError('Unexpected graphics asset')
                     files[name]=data
         patch=json.loads(files['game/patch.json'])
-        prepare_from_base(ROOT/'Tecmo Bowl (USA).nes',patch,out/'builds'/'patch-validation.nes')
+        prepare_from_base(args.base_rom,patch,out/'builds'/'patch-validation.nes')
         if args.phase13:
             files['runtime/Mesen.exe']=emulator
-            if args.phase14:files['runtime/MesenControllerSetup.exe']=ROOT/'builds/phase14/controller-setup-native/Mesen.exe'
+            if args.phase14:files['runtime/MesenControllerSetup.exe']=args.controller_setup_executable
             from app.phase12.playbooks import MASTER_SHA,METADATA_SHA
             for name,path,expected in [('rb2-metadata.json',ROOT/'data/rosters/phase12/rb2-metadata.json',METADATA_SHA),('approved-264.json',ROOT/'data/ratings/phase9/approved-264.json',MASTER_SHA)]:
                 if digest(path.read_bytes())!=expected:raise ValueError('Approved roster identity mismatch')
                 files['runtime/phase12/'+name]=path
+    v3_inventory=None
+    if args.online_v3:
+        if args.profile!='private' or not args.phase13 or not args.windows_native_dependencies:raise ValueError('Windows v3 requires complete private inputs and verified native dependencies')
+        from app.phase13.windows_runtime_v3 import verified_windows_runtime
+        binaries,v3_inventory,_=verified_windows_runtime(emulator,args.windows_native_dependencies)
+        for name,data in binaries.items():files['runtime/'+name]=data
     licensefile=ROOT/'licenses/MesenCE-GPL-3.0.txt';files['runtime/licenses/Mesen-GPL-3.0.txt']=licensefile
     files['runtime/licenses/Python-LICENSE.txt']=Path(sys.base_prefix)/'LICENSE.txt'
     files['runtime/licenses/Tcl-LICENSE.txt']=ROOT/'licenses/TCL-8.6-LICENSE.txt'
@@ -114,8 +120,8 @@ def main():
         webdist=importlib.metadata.distribution('websockets')
         weblicense=next(f for f in webdist.files if str(f).endswith('.dist-info/LICENSE'))
         files['runtime/licenses/WebSockets-LICENSE.txt']=Path(webdist.locate_file(weblicense))
-        files['runtime/licenses/MinGW-Winpthreads-LICENSE.txt']=ROOT/'builds/phase13/toolchain/ucrt64/share/licenses/libwinpthread/COPYING'
-        files['runtime/licenses/GCC-Runtime-LICENSE.txt']=ROOT/'builds/phase13/toolchain/ucrt64/share/licenses/gcc-libs/COPYING.RUNTIME'
+        files['runtime/licenses/MinGW-Winpthreads-LICENSE.txt']=args.windows_toolchain/'share/licenses/libwinpthread/COPYING'
+        files['runtime/licenses/GCC-Runtime-LICENSE.txt']=args.windows_toolchain/'share/licenses/gcc-libs/COPYING.RUNTIME'
     if args.full_release:
         pillow=importlib.metadata.distribution('pillow')
         pillow_license=next(f for f in pillow.files if str(f).endswith('.dist-info/licenses/LICENSE'))
@@ -147,7 +153,7 @@ def main():
         manifest['frontend_assets']={name:digest((ui_root/name).read_bytes()) for name in names}
     if args.online_v3:
         from app.phase13.compatibility_v3 import APPROVED_RUNTIMES,PROTOCOL_V3,runtime_identity
-        inventory={'Mesen.exe':emulator_hash}
+        inventory=v3_inventory
         if not args.phase13 or (emulator_hash,runtime_identity(inventory)) not in APPROVED_RUNTIMES.get('windows-x64',set()):
             raise ValueError('Windows v3 runtime has not been reviewed and approved')
         manifest.update(online_protocol=PROTOCOL_V3,runtime_platform='windows-x64',runtime_executable='Mesen.exe',runtime_inventory=inventory)

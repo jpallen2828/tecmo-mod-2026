@@ -11,10 +11,22 @@ from .protocol import HASH_FIELDS, IDENTITIES, canonical
 PROTOCOL_V3='tecmo-online-v3'
 PLATFORMS=frozenset(('windows-x64','macos-x64','macos-arm64'))
 V3_FIELDS=frozenset(IDENTITIES)|{'platform','runtime_sha256'}
-# Deliberately empty until both release runtimes and cross-platform gameplay
-# have been reviewed. This trusted code, not the mutable manifest, controls
-# which remote runtime pairs the client will accept.
-APPROVED_RUNTIMES={}
+# Only the previously released Windows emulator and its verified native
+# dependencies are pinned. No cross-platform pairing is approved until both
+# exact runtimes have passed Windows-to-Mac synchronization tests.
+APPROVED_RUNTIMES={
+    'windows-x64':frozenset({(
+        '11157893f2a95a68605dc0622dbc6566168c6da7e4c37cd3534a3c7b1d7b33da',
+        'fbb388ef67462f646a1dde06a2549561a6085e0027f7f5ffc9ebcaa2715614c1',
+    )}),
+    # The transferred private Mac candidate inventory was independently
+    # verified. Individual pinning does not approve any cross-platform pair.
+    'macos-x64':frozenset({(
+        'a6c4872e4471e4dc09115f3f86d57362ef37e233384f100ffc566fc1e3e25a96',
+        '92f8c3bd1d9cdee349d04789db99d2deca28837f7b738a8633ec9f80c77735cb',
+    )}),
+    '__combinations__':frozenset(),
+}
 
 def runtime_identity(inventory):
     """Hash a verified name-to-SHA256 emulator runtime inventory."""
