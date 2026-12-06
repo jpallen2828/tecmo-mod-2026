@@ -1,6 +1,6 @@
 # Phase 13 private room service
 
-The Windows app requires a WebSocket service URL. No public service is bundled or deployed. Each player makes an outbound WSS connection; no player port forwarding is required. Invite codes are secrets: share them privately. The server sees IP addresses and match metadata and relays emulator traffic; TLS protects traffic in transit, not from the server operator.
+The Windows and Intel Mac apps use the deployed WebSocket room service. Each player makes an outbound WSS connection; no player port forwarding is required. Invite codes are secrets: share them privately. The server sees IP addresses and match metadata and relays emulator traffic; TLS protects traffic in transit, not from the server operator.
 
 ## Local test
 

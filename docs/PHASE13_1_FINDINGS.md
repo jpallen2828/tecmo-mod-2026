@@ -4,7 +4,7 @@
 
 The friend-code workflow and single-file application are integrated with the deployed Render service at `wss://tecmo-private-rooms.onrender.com/`. Final private executable: `builds/phase13.1/private-final-v2/dist/Tecmo Mod 2026.exe`; SHA-256 `7a67c053c2332e23baf7cfc85e6f4c49183c698f1dc96d6b717be12aadbcaa1a`. The prior Phase 13 executable remains available unchanged. James still needs to perform the physical two-computer acceptance test.
 
-Preview: `builds/phase13.1/private-preview-v3/dist/Tecmo Mod 2026.exe`; SHA-256 `11e24d074e0f9714ac8de608edf1150387ced62840d73838717d41eff3880359`; app version `1.3.0`; protocol `tecmo-online-v2`. It contains no default endpoint and will say the service is unavailable. The old saved address file is ignored. Its local packaged self-test uses an explicit loopback service in the test harness, not a production address.
+Preview: `builds/phase13.1/private-preview-v3/dist/Tecmo Mod 2026.exe`; SHA-256 `11e24d074e0f9714ac8de608edf1150387ced62840d73838717d41eff3880359`; app version `1.3.0`; protocol `tecmo-online-v2`. That historical preview used a local-only endpoint. The old saved address file is ignored. Its local packaged self-test uses an explicit loopback service in the test harness, not a production address.
 
 ## Implementation
 

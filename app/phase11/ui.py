@@ -200,7 +200,7 @@ class Application:
             else:control.invoke()
     def online(self):
         if not self.manifest.get('online_protocol'):
-            messagebox.showinfo('Online multiplayer','Online multiplayer is planned for a future update.');return
+            messagebox.showerror('Online multiplayer','Online configuration is missing from this installation. Please reinstall the app.');return
         self.modal=False;self.clear();self.selected=0;self.back_action=self.render_main
         frame=tk.Frame(self.root,bg=NAVY);frame.pack(fill='both',expand=True,padx=60,pady=30)
         self.label(frame,'ONLINE MULTIPLAYER',23,weight='bold').pack(pady=15)

@@ -19,6 +19,6 @@ Status applies to the Intel Monterey development build. A checked item names the
 - [ ] Apple Silicon build and test on appropriate hardware.
 - [ ] Review all bundled library licenses, source obligations, deployment target, signing and notarization. Development builds are private, are not Developer ID signed, and are not notarized.
 
-Project instructions prohibit GUI and desktop automation. Visual, audio and physical-controller checks require a person to operate the app. The development app exposes Mac-only v2 online play as an unverified private candidate; the released Windows client cannot match its identity. Cross-platform v3 remains undeployed and unapproved.
+Project instructions prohibit GUI and desktop automation. Visual, audio and physical-controller checks require a person to operate the app. The v1.5 Windows and Intel Mac builds use the deployed v3 service for cross-platform play; older v2 clients continue to use separate rooms. The owner confirmed staging gameplay, and a headless test of the exact Windows and Mac emulator runtimes passed through the public service with matching state hashes.
 
 Apple Silicon investigation: the MesenCE source has an arm64 target, but the current package is x86-64 only and its Python, .NET, SDL and native dependencies would also need arm64 builds. Apple says arm64 cannot be run or debugged on an Intel Mac ([Apple documentation](https://developer.apple.com/documentation/apple-silicon/building-a-universal-macos-binary)). No Apple Silicon execution has been verified.
