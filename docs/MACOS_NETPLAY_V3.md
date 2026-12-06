@@ -1,4 +1,6 @@
-# Proposed netplay v3 and rollout
+# Netplay v3 and rollout
+
+Current status: the owner confirmed Windows-to-Mac online play using private staging builds. The exact Windows and Intel Mac runtime pair is now pinned in `compatibility_v3.py`; headless tests also compared live emulator inputs and frame hashes. The release candidates target the public service, which was still v2-only when checked. The service must be deployed with the reviewed Dockerfile before cross-platform release clients can connect. The historical notes below describe the earlier prototype and should not be read as current test results.
 
 The released v2 protocol is unchanged by default. It compares an executable SHA-256 for equality, so it cannot identify equivalent Windows and macOS binaries. In addition, a macOS .NET app host is only one file in the emulator runtime and its hash alone cannot identify the rest of the emulator.
 

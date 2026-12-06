@@ -11,7 +11,7 @@ import sys
 import tempfile
 import zipfile
 
-APP_VERSION='1.4.0'
+APP_VERSION='1.5.0'
 GAME_VERSION='2026-playbooks-1'
 BASE_SHA='9ca84d709f96fa50ceaa4b3bdc36ff63f7d711c31a596937c8c70797a8df729f'
 ROM_SHA='8e2690bab1ab63152ed187be02a16e74f2d82a95ed3ba692b98d3347ac4df971'
@@ -67,6 +67,11 @@ class SettingsStore:
 
 def runtime_for_manifest(home:Path,manifest:dict)->Path:
     identity=manifest.get('emulator_sha256',EMULATOR_SHA)
+    if manifest.get('online_protocol')=='tecmo-online-v3' and manifest.get('runtime_inventory'):
+        # macOS apphosts can be identical while their managed emulator or
+        # native core differs. Isolate every v3 runtime by its full inventory.
+        from app.phase13.compatibility_v3 import runtime_identity
+        identity=runtime_identity(manifest['runtime_inventory'])
     if not isinstance(identity,str) or len(identity)!=64 or any(c not in '0123456789abcdef' for c in identity):
         raise ResourceError('Invalid emulator identity')
     return home/'runtime'/('mesen-2.2.1-'+identity)
@@ -86,8 +91,25 @@ def runtime_settings_path(home:Path,manifest:dict)->Path:
 
 def migrate_runtime_settings(source:Path,target:Path):
     src=source/'settings.json';dst=target/'settings.json'
-    if dst.exists() or not src.is_file() or source==target:return
+    if not src.is_file() or source==target:return
     raw=src.read_bytes()
+    if dst.exists():
+        # A runtime may already exist when the user switches between builds.
+        # Carry forward only the latest NES input configuration, leaving that
+        # runtime's other settings and the source profile untouched.
+        try:
+            old=json.loads(raw.decode('utf-8-sig'));new=json.loads(dst.read_text(encoding='utf-8-sig'))
+            if not isinstance(old,dict) or not isinstance(new,dict):raise ValueError('Invalid settings')
+            source_nes=old.get('Nes',{});target_nes=new.get('Nes',{})
+            if not isinstance(source_nes,dict) or not isinstance(target_nes,dict):raise ValueError('Invalid NES settings')
+            names=('Port1','Port2','Port1A','Port1B','Port1C','Port1D','ExpPort','ExpPortA','ExpPortB','ExpPortC','ExpPortD','MapperInput')
+            changes={name:source_nes[name] for name in names if name in source_nes and target_nes.get(name)!=source_nes[name]}
+            if changes:
+                new.setdefault('Nes',{}).update(changes)
+                atomic_write(dst,(json.dumps(new,indent=2)+'\n').encode('utf8'))
+        except (OSError,ValueError,TypeError,AttributeError) as exc:
+            raise ResourceError('Could not preserve controller settings between emulator versions; existing settings were not replaced.') from exc
+        return
     try:
         config=json.loads(raw.decode('utf-8-sig'))
         prefs=config.setdefault('Preferences',{})
@@ -114,6 +136,17 @@ def has_saved_controller_mapping(home:Path)->bool:
     except (OSError,ValueError,TypeError,KeyError,AttributeError):
         pass
     return False
+
+def migrate_recent_staging_controls(home:Path,source:Path,target:Path):
+    """Carry a newer, complete staging setup into a newly installed runtime."""
+    stage=home/'local-netplay-staging';stage_runtime=previous_runtime(stage)
+    stage_file=stage_runtime/'settings.json';source_file=source/'settings.json'
+    try:
+        if not stage_file.is_file() or not has_saved_controller_mapping(stage):return
+        if source_file.is_file() and stage_file.stat().st_mtime_ns<=source_file.stat().st_mtime_ns:return
+        migrate_runtime_settings(stage_runtime,target)
+    except OSError as exc:
+        raise ResourceError('Could not read existing controller settings; they were not replaced.') from exc
 
 def needs_controller_onboarding(home:Path,settings_path:Path)->bool:
     marker=home/'first-run.json';pending=home/'first-run-pending.json'
@@ -192,7 +225,10 @@ def requires_original_import(home:Path,manifest:dict)->bool:
 def prepare(home:Path,bundle:Path,manifest:dict,base:Path|None=None):
     if not bundle.is_file():raise ResourceError('The private game resources are missing. Rebuild or import authorized game assets.')
     if digest(bundle.read_bytes())!=manifest.get('payload_sha256'):raise ResourceError('The bundled game resources failed verification.')
-    expected=manifest['files']; runtime=runtime_for_manifest(home,manifest); source=previous_runtime(home); game=home/'builds'/'game';runtime.mkdir(parents=True,exist_ok=True);game.mkdir(parents=True,exist_ok=True);migrate_runtime_settings(source,runtime)
+    expected=manifest['files']; runtime=runtime_for_manifest(home,manifest); source=previous_runtime(home); game=home/'builds'/'game';runtime.mkdir(parents=True,exist_ok=True);game.mkdir(parents=True,exist_ok=True)
+    first_runtime_install=not (runtime/'settings.json').exists()
+    migrate_runtime_settings(source,runtime)
+    if first_runtime_install and not manifest.get('local_staging_only'):migrate_recent_staging_controls(home,source,runtime)
     patch=None
     with zipfile.ZipFile(bundle) as z:
         members=z.namelist()
@@ -277,6 +313,27 @@ def restore_emulator_settings(runtime:Path,settings:dict):
             with backup.open('xb') as f:f.write(cfg.read_bytes())
         atomic_write(cfg,b'{"Version":"2.2.1","ConfigUpgrade":1}\n')
         return translate_settings(runtime,settings)
+
+# Mesen's NES input view builds its shortcut list before its usual default
+# initialization. These entries have no default bindings; add only missing
+# records so existing shortcuts and controller mappings remain untouched.
+_NES_SETUP_SHORTCUTS={'FdsSwitchDiskSide':101,'FdsEjectDisk':102,'FdsInsertNextDisk':104,
+                      'VsServiceButton':105,'VsServiceButton2':106,'VsInsertCoin1':107,
+                      'VsInsertCoin2':108,'VsInsertCoin3':109,'VsInsertCoin4':110}
+
+def ensure_controller_setup_shortcuts(runtime:Path):
+    path=runtime/'settings.json'
+    try:
+        cfg=json.loads(path.read_text(encoding='utf-8-sig'))
+        prefs=cfg['Preferences'];shortcuts=prefs.setdefault('ShortcutKeys',[])
+        if not isinstance(shortcuts,list) or any(not isinstance(item,dict) for item in shortcuts):raise ValueError('Invalid shortcut list')
+        existing={item.get('Shortcut') for item in shortcuts if isinstance(item.get('Shortcut'),(str,int))}
+        missing=[name for name,number in _NES_SETUP_SHORTCUTS.items() if name not in existing and number not in existing]
+        if missing:
+            shortcuts.extend({'Shortcut':name} for name in missing)
+            atomic_write(path,(json.dumps(cfg,indent=2)+'\n').encode('utf8'))
+    except (OSError,ValueError,TypeError,KeyError) as exc:
+        raise ResourceError('Could not prepare emulator controller settings; existing settings were preserved.') from exc
 
 def restore_session_preferences(runtime:Path):
     journal=runtime/'phase12-state-preferences.json'
@@ -371,6 +428,7 @@ class GameSession:
         try:
             restore_session_preferences(runtime)
             translate_settings(runtime,settings)
+            if configure:ensure_controller_setup_shortcuts(runtime)
             self._runtime=runtime
             if script is not None or online_config is not None:isolate_session_states(runtime,(script.parent if script is not None else rom.parent)/'states')
             setup_exe=runtime/'MesenControllerSetup.exe'

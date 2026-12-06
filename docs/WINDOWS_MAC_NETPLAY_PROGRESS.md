@@ -1,5 +1,9 @@
 # Windows–macOS netplay integration progress
 
+## Current update
+
+The owner confirmed online play on both platforms through staging. SSH access is now working with host verification. The pinned Windows runtime inventory is `7a7069debf54cbaae5930ec018abaa2c5af05ae3210e3de0e5e4626f7b4c407b` and the paired Intel Mac inventory is `c41dc0937a89e191ed753a2fbe3118692e526cf29324694e4eaf33af492c3569`. The owner-confirmed staging setup and headless emulator synchronization do not establish that the public service has v3 enabled. The production service was last observed accepting v2 and rejecting v3; deploy the reviewed service image and repeat live checks before announcing availability. Earlier sections are retained as a historical record.
+
 ## Status
 
 The Mac source bundle was verified at commit `062b6d146cc7ecdb96bda8d835099674a86e012a` and imported into the isolated `codex/windows-mac-netplay` worktree. Existing Windows work, v1.4.0, and production service remain untouched. The original handoff describes prior Mac milestones and is not current in every detail.

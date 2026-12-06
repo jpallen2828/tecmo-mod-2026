@@ -1,4 +1,6 @@
-# Building the complete Windows edition
+# Building the complete edition
+
+The 1.5 cross-platform candidates use `scripts/package_cross_platform_candidate.py`, independently verified private payloads, and the runtime pairs pinned in `app/phase13/compatibility_v3.py`. The macOS candidate is Intel-only, ad-hoc signed and not notarized. The service Dockerfile enables the approved v3 policy while continuing to accept v2 rooms; deployed v2 clients cannot join v3 rooms. The notes below describe the previous Windows build pipeline and v2 release.
 
 The complete executable includes the modified game and artwork. The project owner reports holding distribution permission for the original and modified game and the team artwork; the documentation of that permission has not been independently authenticated. Do not assume that this statement grants third parties a broader license.
 

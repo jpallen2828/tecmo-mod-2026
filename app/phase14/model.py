@@ -33,6 +33,11 @@ def personnel_units(roster,team,book):
 def active_personnel(roster,team,book):
  offense,defense=personnel_units(roster,team,book)
  return 'OFFENSE\n'+'\n'.join(f'{role}  {player}' for role,player in offense)+'\n\nDEFENSE\n'+'\n'.join(f'{role}  {player}' for role,player in defense)
+
+def personnel_text_columns(roster,team,book):
+ """Format each nine-player unit identically for either side of the lobby."""
+ offense,defense=personnel_units(roster,team,book)
+ return tuple('\n'.join(f'{role}  {player}' for role,player in unit) for unit in (offense,defense))
 @dataclass
 class Selection:
  team1:str='DEN'

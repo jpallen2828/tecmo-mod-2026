@@ -9,7 +9,10 @@ import tkinter as tk
 from tkinter import filedialog,messagebox,ttk
 from .core import APP_VERSION,GAME_VERSION,ROM_SHA,SettingsStore,GameSession,ResourceError,prepare,resource_root,translate_settings,needs_controller_onboarding,runtime_settings_path,requires_original_import
 
-NAVY='#081522'; PANEL='#152b43'; ORANGE='#fa7b24'; WHITE='#ffffff'; MUTED='#aabbcd'
+NAVY='#081522'; PANEL='#152b43'; ORANGE='#fa7b24'; NEON_GREEN='#39ff14'; WHITE='#ffffff'; MUTED='#aabbcd'
+
+def mac_button_background(color):
+    return color if color in (ORANGE,NEON_GREEN) else '#eeeeee'
 
 class MacButton(ttk.Button):
     """A themed button whose colors do not depend on Aqua's native palette."""
@@ -22,14 +25,15 @@ class MacButton(ttk.Button):
         super().__init__(parent,style=self.style_name,**kw)
         self._update_style()
     def _update_style(self):
+        selected=self._background in (ORANGE,NEON_GREEN)
         self._style.configure(self.style_name,background=self._background,foreground='#000000',
                               bordercolor=self._border,lightcolor=self._background,darkcolor=self._background,
                               padding=(self._padx,self._pady))
-        self._style.map(self.style_name,background=[('disabled','#d0d0d0'),('pressed','#f5a252'),('active','#ffce9d')],
+        self._style.map(self.style_name,background=[('disabled','#d0d0d0'),('pressed',self._background if selected else '#f5a252'),('active',self._background if selected else '#ffce9d')],
                         foreground=[('disabled','#454545'),('pressed','#000000'),('active','#000000')])
     def configure(self,cnf=None,**kw):
         if cnf is not None:return super().configure(cnf,**kw)
-        if 'bg' in kw:self._background=ORANGE if kw.pop('bg')==ORANGE else '#eeeeee'
+        if 'bg' in kw:self._background=mac_button_background(kw.pop('bg'))
         kw.pop('fg',None)
         if 'highlightbackground' in kw:self._border=kw.pop('highlightbackground')
         kw.pop('highlightthickness',None);kw.pop('wraplength',None);kw.pop('justify',None)
@@ -56,11 +60,12 @@ class Application:
         self.root.bind('<Escape>',self.escape_fullscreen)
         self.presentation_scale=1.0
         style=ttk.Style(self.root);style.theme_use('clam');style.configure('TCombobox',fieldbackground=PANEL,background=PANEL,foreground=WHITE,arrowcolor=ORANGE,selectbackground=PANEL,selectforeground=WHITE)
-        style.map('TCombobox',fieldbackground=[('disabled','#34495e'),('readonly',PANEL)],foreground=[('disabled','#ffffff'),('readonly',WHITE)],selectbackground=[('readonly',PANEL)],selectforeground=[('readonly',WHITE)])
-        style.configure('Tecmo.TCheckbutton',background=PANEL,foreground=WHITE,indicatorcolor='#eeeeee')
-        style.map('Tecmo.TCheckbutton',background=[('active',PANEL),('disabled',PANEL)],foreground=[('disabled','#aabbcd'),('active',WHITE)])
-        self.root.option_add('*TCombobox*Listbox.background',PANEL);self.root.option_add('*TCombobox*Listbox.foreground',WHITE)
-        self.root.option_add('*TCombobox*Listbox.selectBackground',ORANGE);self.root.option_add('*TCombobox*Listbox.selectForeground','#000000')
+        if sys.platform=='darwin':
+            style.map('TCombobox',fieldbackground=[('disabled','#34495e'),('readonly',PANEL)],foreground=[('disabled','#ffffff'),('readonly',WHITE)],selectbackground=[('readonly',PANEL)],selectforeground=[('readonly',WHITE)])
+            style.configure('Tecmo.TCheckbutton',background=PANEL,foreground=WHITE,indicatorcolor='#eeeeee')
+            style.map('Tecmo.TCheckbutton',background=[('active',PANEL),('disabled',PANEL)],foreground=[('disabled','#aabbcd'),('active',WHITE)])
+            self.root.option_add('*TCombobox*Listbox.background',PANEL);self.root.option_add('*TCombobox*Listbox.foreground',WHITE)
+            self.root.option_add('*TCombobox*Listbox.selectBackground',ORANGE);self.root.option_add('*TCombobox*Listbox.selectForeground','#000000')
         try:self.root.iconbitmap(str(resource_root()/'app.ico'))
         except tk.TclError:pass
         self.root.protocol('WM_DELETE_WINDOW',self.close);self.root.bind('<Up>',lambda e:self.move(-1) if not isinstance(e.widget,ttk.Combobox) else None);self.root.bind('<Down>',lambda e:self.move(1) if not isinstance(e.widget,ttk.Combobox) else None);self.root.bind('<Return>',lambda e:self.activate() if not isinstance(e.widget,(ttk.Combobox,tk.Entry)) else None)
@@ -119,7 +124,7 @@ class Application:
 
     def clear(self):
         for widget in self.root.winfo_children():widget.destroy()
-        self.menu_buttons=[]
+        self.menu_buttons=[];self._online_team_var=None;self._online_opponent_team=None
 
     def label(self,parent,text,size=12,color=WHITE,**kw):
         return tk.Label(parent,text=text,bg=kw.pop('bg',NAVY),fg=color,font=('Segoe UI',size,kw.pop('weight','normal')),**kw)
@@ -183,6 +188,10 @@ class Application:
         for i,b in enumerate(self.menu_buttons):
             if isinstance(b,(ttk.Combobox,ttk.Checkbutton)):
                 if i==self.selected:b.focus_set()
+            elif getattr(b,'_tecmo_team',None) and getattr(self,'_online_team_var',None) is not None:
+                chosen=b._tecmo_team==self._online_team_var.get()
+                opponent=b._tecmo_team==getattr(self,'_online_opponent_team',None)
+                b.configure(bg=ORANGE if chosen else NEON_GREEN if opponent else PANEL,fg=NAVY if chosen or opponent else WHITE)
             else:b.configure(bg=ORANGE if i==self.selected else PANEL,fg=NAVY if i==self.selected else WHITE)
     def activate(self):
         if not self.modal and self.menu_buttons:
@@ -211,9 +220,9 @@ class Application:
         except (OSError,KeyError,ValueError,zipfile.BadZipFile) as exc:
             messagebox.showerror('Online multiplayer',str(exc));return
         self.modal=False;self.clear();self.selected=0;self.back_action=getattr(self,'online',self.render_main)
-        outer=tk.Frame(self.root,bg=NAVY);outer.pack(fill='both',expand=True,padx=45,pady=15)
-        row=tk.Frame(outer,bg=NAVY);row.pack(side='bottom',fill='x',pady=4)
         if sys.platform=='darwin':
+            outer=tk.Frame(self.root,bg=NAVY);outer.pack(fill='both',expand=True,padx=45,pady=15)
+            row=tk.Frame(outer,bg=NAVY);row.pack(side='bottom',fill='x',pady=4)
             viewport=tk.Frame(outer,bg=NAVY);viewport.pack(fill='both',expand=True)
             scroll=ttk.Scrollbar(viewport,orient='vertical');scroll.pack(side='right',fill='y')
             canvas=tk.Canvas(viewport,bg=NAVY,highlightthickness=0,yscrollcommand=scroll.set)
@@ -222,11 +231,11 @@ class Application:
             f.bind('<Configure>',lambda e:canvas.configure(scrollregion=canvas.bbox('all')))
             canvas.bind('<Configure>',lambda e:canvas.itemconfigure(window,width=e.width))
         else:
-            f=tk.Frame(outer,bg=NAVY);f.pack(fill='both',expand=True)
+            f=tk.Frame(self.root,bg=NAVY);f.pack(fill='both',expand=True,padx=45,pady=15)
         self.label(f,'ONLINE MULTIPLAYER',23,weight='bold').pack(anchor='w')
         endpoint=self.manifest.get('online_endpoint')
         invite=tk.StringVar();team=tk.StringVar(value='DEN' if role=='host' else 'JAX');book=tk.StringVar();status=tk.StringVar(value='Connecting to online services...' if role=='host' else 'Enter your friend code.')
-        opponent=tk.StringVar(value='Opponent: waiting');invite_label=tk.StringVar(value='Friend code: —');personnel=tk.StringVar();online_offense=tk.StringVar();online_defense=tk.StringVar()
+        opponent=tk.StringVar(value='Opponent: waiting');invite_label=tk.StringVar(value='Friend code: —');personnel=tk.StringVar();online_offense=tk.StringVar();online_defense=tk.StringVar();friend_offense=tk.StringVar();friend_defense=tk.StringVar()
         if role=='guest':
             self.label(f,'FRIEND CODE',10,MUTED).pack(anchor='w',pady=(6,0))
             entry=tk.Entry(f,textvariable=invite,font=('Segoe UI',15),bg=PANEL,fg=WHITE,insertbackground=WHITE);entry.pack(fill='x')
@@ -242,12 +251,12 @@ class Application:
         if self.manifest.get('frontend_assets'):
             from app.phase14.matchup import image
             from app.phase14.model import TEAM_ORDER,TEAM_NAMES
-            team_combo.pack_forget();team_grid=tk.Frame(f,bg=NAVY);team_grid.pack(fill='x');self._online_images=[]
+            team_combo.pack_forget();team_grid=tk.Frame(f,bg=NAVY);team_grid.pack(fill='x');self._online_images=[];self._online_team_var=team
             for index,code in enumerate(TEAM_ORDER):
                 pic=image(self,'helmets/'+code+'.png',(65,38));self._online_images.append(pic)
                 def choose_team(value=code):
                     team.set(value);team_changed()
-                card=self.button(team_grid,code,choose_team);card.configure(image=pic,compound='top',font=('Segoe UI',9,'bold'),padx=2,pady=1);card.grid(row=index//6,column=index%6,padx=2,pady=2,sticky='nsew');team_grid.columnconfigure(index%6,weight=1);self.menu_buttons.append(card)
+                card=self.button(team_grid,code,choose_team);card._tecmo_team=code;card.configure(image=pic,compound='top',font=('Segoe UI',9,'bold'),padx=2,pady=1);card.grid(row=index//6,column=index%6,padx=2,pady=2,sticky='nsew');team_grid.columnconfigure(index%6,weight=1);self.menu_buttons.append(card)
         self.label(f,'YOUR PLAYBOOK',10,MUTED).pack(anchor='w',pady=(4,0))
         book_combo=ttk.Combobox(f,textvariable=book,state='readonly',height=13,font=('Segoe UI',11));book_combo.pack(fill='x');self.menu_buttons.append(book_combo)
         diagram_labels=[]
@@ -263,8 +272,9 @@ class Application:
         set_books();own_picture=None;opponent_picture=None
         if self.manifest.get('frontend_assets'):
             sides=tk.Frame(f,bg=NAVY);sides.pack(fill='x',pady=3)
-            own_panel=tk.Frame(sides,bg=PANEL);own_panel.pack(side='left',fill='both',expand=True,padx=(0,4))
-            other_panel=tk.Frame(sides,bg=PANEL);other_panel.pack(side='left',fill='both',expand=True,padx=(4,0))
+            sides.columnconfigure(0,weight=1,uniform='online_sides');sides.columnconfigure(1,weight=1,uniform='online_sides')
+            own_panel=tk.Frame(sides,bg=PANEL);own_panel.grid(row=0,column=0,sticky='nsew',padx=(0,4))
+            other_panel=tk.Frame(sides,bg=PANEL);other_panel.grid(row=0,column=1,sticky='nsew',padx=(4,0))
             self.label(own_panel,'YOU',10,ORANGE,weight='bold',bg=PANEL).pack(anchor='w',padx=6)
             own_picture=tk.Label(own_panel,bg=PANEL);own_picture.pack(side='left',padx=4)
             unit_columns=tk.Frame(own_panel,bg=PANEL);unit_columns.pack(side='left',fill='x',expand=True)
@@ -273,20 +283,27 @@ class Application:
                 self.label(column,heading,8,MUTED,weight='bold',bg=PANEL).pack(anchor='w')
                 self.label(column,'',8,WHITE,textvariable=variable,justify='left',anchor='nw',bg=PANEL).pack(anchor='nw')
             self.label(other_panel,'FRIEND',10,ORANGE,weight='bold',bg=PANEL).pack(anchor='w',padx=6)
+            self.label(other_panel,'',8,MUTED,textvariable=opponent,wraplength=460,justify='left',bg=PANEL).pack(side='bottom',anchor='w',padx=6)
             opponent_picture=tk.Label(other_panel,bg=PANEL);opponent_picture.pack(side='left',padx=4)
-            self.label(other_panel,'',10,WHITE,textvariable=opponent,wraplength=460,justify='left',bg=PANEL).pack(side='left',fill='x',expand=True)
+            friend_columns=tk.Frame(other_panel,bg=PANEL);friend_columns.pack(side='left',fill='x',expand=True)
+            for heading,variable in (('OFFENSE',friend_offense),('DEFENSE',friend_defense)):
+                column=tk.Frame(friend_columns,bg=PANEL);column.pack(side='left',fill='both',expand=True,anchor='n')
+                self.label(column,heading,8,MUTED,weight='bold',bg=PANEL).pack(anchor='w')
+                self.label(column,'',8,WHITE,textvariable=variable,justify='left',anchor='nw',bg=PANEL).pack(anchor='nw')
         else:
             self.label(f,'',10,MUTED,textvariable=personnel,wraplength=820,justify='left').pack(anchor='w',pady=(4,0))
             self.label(f,'',10,MUTED,textvariable=opponent).pack(anchor='w',pady=(3,0))
         self.label(f,'',10,ORANGE,textvariable=invite_label).pack(anchor='w')
         self.label(f,'',10,ORANGE,textvariable=status,wraplength=820,justify='left').pack(anchor='w',pady=5)
-        state={'controller':None,'role':None,'latest':None,'generation':object(),'playing':False,'connected':False,'invite':None,'team_touched':False,'last_error':None};generation=state['generation']
+        if sys.platform!='darwin':row=tk.Frame(f,bg=NAVY);row.pack(fill='x',pady=4)
+        state={'controller':None,'connecting':False,'role':None,'latest':None,'generation':object(),'playing':False,'connected':False,'invite':None,'team_touched':False,'last_error':None};generation=state['generation']
         def choice():
             index=book_combo.current();return DEFAULTS[team.get()] if index<=0 else index-1
         def update_personnel():
-            from app.phase14.model import personnel_units
-            offense,defense=personnel_units(roster,team.get(),choice())
-            online_offense.set('\n'.join(f'{role}  {player}' for role,player in offense));online_defense.set('\n'.join(f'{role}  {player}' for role,player in defense))
+            self.highlight()
+            from app.phase14.model import personnel_text_columns
+            offense,defense=personnel_text_columns(roster,team.get(),choice())
+            online_offense.set(offense);online_defense.set(defense)
             personnel.set('OFFENSE\n'+online_offense.get()+'\n\nDEFENSE\n'+online_defense.get())
             if diagram_labels:
                 from app.phase14.matchup import image
@@ -302,7 +319,7 @@ class Application:
             if ctl and latest and latest['selections'].get(other,{}).get('team')==team.get():
                 messagebox.showinfo('Team already selected','The other player has selected that team. Choose a different team.')
                 own=latest['selections'].get(state['role'])
-                if own:team.set(own['team']);set_books()
+                if own:team.set(own['team']);set_books();book_combo.current(own['playbook']+1);update_personnel()
                 return
             if ctl:ctl.submit('selection',team.get(),choice())
         def team_changed(event=None):state['team_touched']=True;set_books();selection_changed()
@@ -332,15 +349,20 @@ class Application:
                     team.set(data['selection']['team']);set_books();book_combo.current(data['selection']['playbook']+1);update_personnel()
             elif kind=='state':
                 latest=data['state'];state['latest']=latest;other='guest' if state['role']=='host' else 'host';selection=latest['selections'].get(other)
+                self._online_opponent_team=selection['team'] if selection else None;self.highlight()
                 if selection and self.manifest.get('frontend_assets'):
-                    from app.phase14.model import TEAM_NAMES,active_personnel
+                    from app.phase14.model import TEAM_NAMES,personnel_text_columns
                     other_role='host' if state['role']=='guest' else 'guest'
                     ready_text='READY' if latest['ready'].get(other_role) else 'NOT READY'
                     if opponent_picture is not None:
                         from app.phase14.matchup import image
                         self._online_other_helmet=image(self,'helmets/'+selection['team']+'.png',(90,60));opponent_picture.configure(image=self._online_other_helmet)
-                    opponent.set('OPPONENT: '+TEAM_NAMES[selection['team']]+'  •  '+book_label(selection['playbook'])+'  •  '+ready_text+'\n'+active_personnel(roster,selection['team'],selection['playbook']).replace('\n','  •  '))
-                else:opponent.set('Opponent: '+(selection['team']+' — '+book_label(selection['playbook']) if selection else 'waiting'))
+                    offense,defense=personnel_text_columns(roster,selection['team'],selection['playbook']);friend_offense.set(offense);friend_defense.set(defense)
+                    opponent.set(TEAM_NAMES[selection['team']]+'  •  '+book_label(selection['playbook'])+'  •  '+ready_text)
+                else:
+                    friend_offense.set('');friend_defense.set('')
+                    if opponent_picture is not None:opponent_picture.configure(image='')
+                    opponent.set('Opponent: '+(selection['team']+' — '+book_label(selection['playbook']) if selection else 'waiting'))
                 if latest['identity_mismatches']:status.set('Compatibility mismatch: '+', '.join(latest['identity_mismatches']))
                 elif latest['verified']:status.set('Connected. Review selections and ready up.')
                 else:status.set('Waiting for both selections and compatibility verification…')
@@ -353,25 +375,31 @@ class Application:
                 state['last_error']=friendly_online_error(data['message']);status.set(state['last_error'])
             elif kind=='finished':
                 self.online_controller=None
-                self.root.deiconify();self.root.lift();state['controller']=None
+                self._online_opponent_team=None;self.highlight();friend_offense.set('');friend_defense.set('');opponent.set('Opponent: waiting')
+                if opponent_picture is not None:opponent_picture.configure(image='')
+                self.root.deiconify();self.root.lift();state['controller']=None;state['connecting']=False
                 host_button.configure(state='normal');join_button.configure(state='normal');ready_button.configure(state='disabled')
                 if state['playing']:
                     messagebox.showinfo('Online game ended',state['last_error'] or 'The online session ended.');self.render_main()
         def begin(role):
-            if state['controller']:return
+            if state['controller'] or state['connecting']:return
             address=endpoint
             try:
                 if not address:raise ValueError('Online service is temporarily unavailable. Please try again later.')
-                from app.phase13.bridge import validate_production_endpoint
-                validate_production_endpoint(address)
+                if self.manifest.get('local_staging_only'):
+                    from app.phase13.local_staging import validate_local_staging
+                    validate_local_staging(self.manifest)
+                else:
+                    from app.phase13.bridge import validate_production_endpoint
+                    validate_production_endpoint(address)
                 if role=='guest':
                     from app.phase13.protocol import validate_token
                     validate_token(invite.get())
             except ValueError as exc:messagebox.showerror('Online multiplayer',str(exc));return
-            status.set('Preparing verified game…');host_button.configure(state='disabled');join_button.configure(state='disabled')
+            state['connecting']=True;status.set('Preparing verified game…');host_button.configure(state='disabled');join_button.configure(state='disabled')
             if role=='guest' and not state['team_touched']:
                 team.set('JAX');set_books();update_personnel()
-            selected_team=team.get();selected_book=choice();entered_invite=invite.get().strip()
+            entered_invite=invite.get().strip()
             def task():
                 try:
                     result=prepare(self.home,self.bundle,self.manifest)
@@ -379,10 +407,14 @@ class Application:
                     def notify(kind,data):
                         try:self.root.after(0,lambda:update(kind,data))
                         except RuntimeError:pass
-                    ctl=OnlineCoordinator(self.home,result,self.manifest,self.settings,notify)
+                    if self.manifest.get('local_staging_only'):
+                        from app.phase13.local_staging import validate_local_staging
+                        staging_policy=validate_local_staging(self.manifest)
+                    else:staging_policy=None
+                    ctl=OnlineCoordinator(self.home,result,self.manifest,self.settings,notify,v3_approved=staging_policy)
                     def launch():
                         if state['generation'] is not generation:return
-                        state['controller']=ctl;self.online_controller=ctl;state['role']=role;ctl.start(address,role,entered_invite,selected_team,selected_book)
+                        state['controller']=ctl;self.online_controller=ctl;state['role']=role;ctl.start(address,role,entered_invite,team.get(),choice())
                     self.root.after(0,launch)
                 except Exception as exc:
                     message=str(exc);self.root.after(0,lambda:update('error',{'message':message}));self.root.after(0,lambda:update('finished',{}))
@@ -396,6 +428,11 @@ class Application:
         if role=='host':copy_button.pack(side='left',padx=3)
         back_button=self.button(row,'BACK',back);back_button.pack(side='left',padx=3)
         self.menu_buttons.extend(([host_button,copy_button] if role=='host' else [join_button])+[ready_button,back_button]);self.highlight()
+        if role=='guest':
+            def auto_join(*_):
+                from app.phase14.model import clipboard_friend_code
+                if state['generation'] is generation and not state['connecting'] and not state['controller'] and clipboard_friend_code(invite.get()):begin('guest')
+            invite.trace_add('write',auto_join)
         if role=='host' and endpoint:self.root.after(0,lambda:begin('host'))
         elif not endpoint:status.set('Online service is temporarily unavailable. Please try again later.')
 
@@ -608,11 +645,12 @@ class Application:
         self.root.deiconify();self.root.lift()
         if self.configuring:
             self.configuring=False
-            if self.new_install and code==42:
+            if code==42:
                 from .core import atomic_write
                 atomic_write(self.home/'first-run.json',b'{"controller_setup":"saved"}\n');self.new_install=False
             if self.new_install:self.render_welcome()
             else:self.render_main()
+            if code not in (0,42):messagebox.showerror('Controller configuration',f'The emulator could not open controller settings (code {code}).')
             return
         if code!=0 or time.monotonic()-self.launch_time<2:
             messagebox.showerror('Game ended',f'MesenCE exited early or reported an error (code {code}). Check the game and controller settings.')

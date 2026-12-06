@@ -34,7 +34,8 @@ def main():
     line=await asyncio.to_thread(sys.stdin.readline)
     if not line or line.strip()=='QUIT':break
     value=line.strip()
-    if value not in ('APPLIED','CURRENT','INPUT 0','INPUT 8','INPUT 128') and not (value.startswith('FRAME ') and value[6:].isdigit()):raise ValueError('Unsupported staging command')
+    is_input=value.startswith('INPUT ') and value[6:].isdigit() and 0<=int(value[6:])<=255
+    if value not in ('APPLIED','CURRENT','SCREEN') and not is_input and not (value.startswith('FRAME ') and value[6:].isdigit()):raise ValueError('Unsupported staging command')
     result=await command(value)
     print(json.dumps({'event':'command','request':value,'result':result}),flush=True)
   finally:

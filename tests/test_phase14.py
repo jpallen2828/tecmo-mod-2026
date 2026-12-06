@@ -53,6 +53,7 @@ class FakeVar:
  def __init__(self,value=None):self.value=value
  def set(self,value):self.value=value
  def get(self):return self.value
+ def trace_add(self,*args):pass
 class FakeWidget:
  instances=[]
  def __init__(self,*args,**kwargs):self.options=kwargs;self.command=kwargs.get('command');self.value='';self.handlers={};self.__class__.instances.append(self)
@@ -186,15 +187,27 @@ class FirstRunControllerTests(unittest.TestCase):
    self.assertFalse(needs_controller_onboarding(home,settings));self.assertEqual(path.read_bytes(),before)
    self.assertEqual(json.loads((home/'first-run.json').read_text())['source'],'existing-mapping')
  def test_setup_return_code_only_accepts_saved(self):
-  from unittest.mock import Mock
+  from unittest.mock import Mock,patch
   from app.phase11.ui import Application
   for code,saved in ((42,True),(0,False),(1,False)):
    with self.subTest(code=code),tempfile.TemporaryDirectory() as tmp:
     a=Mock();a.session.poll.return_value=code;a.configuring=True;a.new_install=True;a.home=Path(tmp)
-    Application.poll_session(a)
+    with patch('app.phase11.ui.messagebox.showerror') as error:
+     Application.poll_session(a)
+     self.assertEqual(error.call_count,1 if code==1 else 0)
     self.assertEqual((a.home/'first-run.json').exists(),saved)
     self.assertEqual(a.new_install,not saved)
     (a.render_main if saved else a.render_welcome).assert_called_once()
+
+ def test_saving_after_skipping_onboarding_marks_setup_saved(self):
+  from unittest.mock import Mock
+  from app.phase11.ui import Application
+  with tempfile.TemporaryDirectory() as tmp:
+   a=Mock();a.session.poll.return_value=42;a.configuring=True;a.new_install=False;a.home=Path(tmp)
+   (a.home/'first-run.json').write_text('{"controller_setup":"skipped"}')
+   Application.poll_session(a)
+   self.assertEqual(json.loads((a.home/'first-run.json').read_text())['controller_setup'],'saved')
+   a.render_main.assert_called_once()
 
  def test_setup_uses_separate_executable_game_identity_preserved(self):
   from unittest.mock import Mock

@@ -105,8 +105,11 @@ def selftest(home,bundle,manifest,base=None,skip_online=False):
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--self-test',action='store_true');parser.add_argument('--skip-online',action='store_true',help='Skip the network portion of the headless self-test');parser.add_argument('--home',type=Path);parser.add_argument('--result',type=Path);parser.add_argument('--base',type=Path)
-    args=parser.parse_args();resources=resource_root();home=args.home or app_home()
+    args=parser.parse_args();resources=resource_root()
     manifest=json.loads((resources/'version-manifest.json').read_text(encoding='utf8'));bundle=resources/'private-payload.zip'
+    # A staging runtime may share the executable hash while differing in its
+    # native libraries. Never let it replace the installed app's runtime.
+    home=args.home or (app_home()/'local-netplay-staging' if manifest.get('local_staging_only') is True else app_home())
     if args.self_test:
         try:result=selftest(home,bundle,manifest,args.base,skip_online=args.skip_online)
         except Exception as exc:

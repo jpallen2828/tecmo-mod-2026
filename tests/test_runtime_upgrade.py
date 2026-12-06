@@ -41,3 +41,39 @@ def test_runtime_migration_keeps_user_overrides(tmp_path):
     prefs=json.loads((new/'settings.json').read_text())['Preferences']
     assert prefs['SaveDataFolder']=='custom'
     assert prefs['SaveStateFolder']==str((old/'SaveStates').resolve())
+
+def test_controller_mappings_follow_switch_to_an_existing_runtime(tmp_path):
+    current=tmp_path/'current';previous=tmp_path/'previous';current.mkdir();previous.mkdir()
+    settings={'Nes':{'Port1':{'Mapping1':{'A':101,'B':102}},'Port2':{'Mapping1':{'A':201}},'Region':'NTSC'},'Preferences':{'SaveDataFolder':'current'}}
+    stale={'Nes':{'Port1':{'Mapping1':{'A':1}},'Port2':{'Mapping1':{'A':2}},'Region':'PAL'},'Preferences':{'SaveDataFolder':'previous'}}
+    source=current/'settings.json';target=previous/'settings.json';source.write_text(json.dumps(settings));target.write_text(json.dumps(stale))
+    core.migrate_runtime_settings(current,previous)
+    result=json.loads(target.read_text())
+    assert result['Nes']['Port1']==settings['Nes']['Port1']
+    assert result['Nes']['Port2']==settings['Nes']['Port2']
+    assert result['Nes']['Region']=='PAL' and result['Preferences']==stale['Preferences']
+    assert json.loads(source.read_text())==settings
+    before=target.read_bytes();core.migrate_runtime_settings(current,previous);assert target.read_bytes()==before
+
+def test_runtime_migration_does_not_replace_unreadable_settings(tmp_path):
+    current=tmp_path/'current';previous=tmp_path/'previous';current.mkdir();previous.mkdir()
+    (current/'settings.json').write_text(json.dumps({'Nes':{'Port1':{'Mapping1':{'A':101}}}}))
+    target=previous/'settings.json';target.write_text('{bad')
+    with pytest.raises(core.ResourceError):core.migrate_runtime_settings(current,previous)
+    assert target.read_text()=='{bad'
+
+def test_new_runtime_can_reuse_more_recent_staging_controller_mapping(tmp_path):
+    home=tmp_path/'home';production=home/'runtime'/'mesen-2.2.1';stage=home/'local-netplay-staging';stage_runtime=stage/'runtime'/'mesen-2.2.1';target=home/'runtime'/'new'
+    for p in (production,stage_runtime,target):p.mkdir(parents=True)
+    older={'Nes':{'Port1':{'Mapping1':{'A':1}},'Region':'NTSC'},'Preferences':{'OverrideSaveDataFolder':True,'SaveDataFolder':'production'}}
+    mapping=dict.fromkeys(('A','B','Up','Down','Left','Right','Start','Select'),42)
+    newer={'Nes':{'Port1':{'Mapping1':mapping},'Region':'PAL'},'Preferences':{'SaveDataFolder':'staging'}}
+    a=production/'settings.json';b=stage_runtime/'settings.json';a.write_text(json.dumps(older));b.write_text(json.dumps(newer))
+    import os
+    os.utime(a,ns=(1_000_000_000,1_000_000_000));os.utime(b,ns=(2_000_000_000,2_000_000_000))
+    core.migrate_runtime_settings(production,target)
+    core.migrate_recent_staging_controls(home,production,target)
+    result=json.loads((target/'settings.json').read_text())
+    assert result['Nes']['Port1']['Mapping1']==mapping
+    assert result['Nes']['Region']=='NTSC' and result['Preferences']['SaveDataFolder']=='production'
+    assert json.loads(a.read_text())==older and json.loads(b.read_text())==newer

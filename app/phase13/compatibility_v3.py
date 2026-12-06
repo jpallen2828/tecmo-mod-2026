@@ -11,21 +11,31 @@ from .protocol import HASH_FIELDS, IDENTITIES, canonical
 PROTOCOL_V3='tecmo-online-v3'
 PLATFORMS=frozenset(('windows-x64','macos-x64','macos-arm64'))
 V3_FIELDS=frozenset(IDENTITIES)|{'platform','runtime_sha256'}
-# Only the previously released Windows emulator and its verified native
-# dependencies are pinned. No cross-platform pairing is approved until both
-# exact runtimes have passed Windows-to-Mac synchronization tests.
+# Individual runtime pins and explicit cross-platform pairs are maintained
+# separately; a pin alone does not imply compatibility with another build.
 APPROVED_RUNTIMES={
     'windows-x64':frozenset({(
         '11157893f2a95a68605dc0622dbc6566168c6da7e4c37cd3534a3c7b1d7b33da',
         'fbb388ef67462f646a1dde06a2549561a6085e0027f7f5ffc9ebcaa2715614c1',
+    ),(
+        '7dce78b4ff603f895c529676650fdda90c21ac8651f4bab25e7fe72edcfdbcbc',
+        '7a7069debf54cbaae5930ec018abaa2c5af05ae3210e3de0e5e4626f7b4c407b',
     )}),
     # The transferred private Mac candidate inventory was independently
     # verified. Individual pinning does not approve any cross-platform pair.
     'macos-x64':frozenset({(
         'a6c4872e4471e4dc09115f3f86d57362ef37e233384f100ffc566fc1e3e25a96',
         '92f8c3bd1d9cdee349d04789db99d2deca28837f7b738a8633ec9f80c77735cb',
+    ),(
+        'a6c4872e4471e4dc09115f3f86d57362ef37e233384f100ffc566fc1e3e25a96',
+        'c41dc0937a89e191ed753a2fbe3118692e526cf29324694e4eaf33af492c3569',
     )}),
-    '__combinations__':frozenset(),
+    # The owner confirmed a real match, and the exact pair also produced
+    # matching frame hashes through the isolated Windows/Mac staging relay.
+    '__combinations__':frozenset({frozenset((
+        ('windows-x64','7dce78b4ff603f895c529676650fdda90c21ac8651f4bab25e7fe72edcfdbcbc','7a7069debf54cbaae5930ec018abaa2c5af05ae3210e3de0e5e4626f7b4c407b'),
+        ('macos-x64','a6c4872e4471e4dc09115f3f86d57362ef37e233384f100ffc566fc1e3e25a96','c41dc0937a89e191ed753a2fbe3118692e526cf29324694e4eaf33af492c3569'),
+    ))}),
 }
 
 def runtime_identity(inventory):
