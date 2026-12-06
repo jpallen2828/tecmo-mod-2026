@@ -195,8 +195,16 @@ def read_v3_allowlist(path):
  if reviewed:result['__combinations__']=reviewed
  return result
 
+def resolve_v3_policy(path=None,use_builtins=False):
+ if path and use_builtins:raise ValueError('Choose either an allowlist file or the built-in policy')
+ if path:return read_v3_allowlist(path)
+ if use_builtins:
+  from app.phase13.compatibility_v3 import APPROVED_RUNTIMES
+  return APPROVED_RUNTIMES
+ return None
+
 async def main():
- p=argparse.ArgumentParser();p.add_argument('--host',default='127.0.0.1');p.add_argument('--port',type=int,default=8765);p.add_argument('--cert');p.add_argument('--key');p.add_argument('--local-insecure',action='store_true');p.add_argument('--render-proxy',action='store_true');p.add_argument('--v3-allowlist');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--host',default='127.0.0.1');p.add_argument('--port',type=int,default=8765);p.add_argument('--cert');p.add_argument('--key');p.add_argument('--local-insecure',action='store_true');p.add_argument('--render-proxy',action='store_true');p.add_argument('--v3-allowlist');p.add_argument('--v3-approved-builtins',action='store_true',help='Enable only the reviewed built-in v3 compatibility policy');a=p.parse_args()
  if a.render_proxy:
   if a.local_insecure or a.cert or a.key or os.environ.get('RENDER')!='true':raise SystemExit('Managed proxy mode requires the Render environment and no direct TLS flags')
   a.host='0.0.0.0';a.port=int(os.environ['PORT']);context=None
@@ -206,7 +214,7 @@ async def main():
  else:
   if not a.cert or not a.key:raise SystemExit('TLS certificate and key are required')
   context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.minimum_version=ssl.TLSVersion.TLSv1_2;context.load_cert_chain(a.cert,a.key)
- server=RoomServer(managed_proxy=a.render_proxy,v3_approved=read_v3_allowlist(a.v3_allowlist) if a.v3_allowlist else None)
+ server=RoomServer(managed_proxy=a.render_proxy,v3_approved=resolve_v3_policy(a.v3_allowlist,a.v3_approved_builtins))
  def health(connection,request):
   if request.path=='/health':return connection.respond(200,'ok\n')
   if request.path!='/':return connection.respond(404,'Not found\n')

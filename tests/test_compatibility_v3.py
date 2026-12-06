@@ -55,3 +55,10 @@ def test_service_allowlist_is_explicit_and_strict(tmp_path):
  with pytest.raises(ValueError):read_v3_allowlist(p)
  p.write_text(json.dumps({'macos-x64':[['1'*64,'not-a-hash']]}))
  with pytest.raises(ValueError):read_v3_allowlist(p)
+
+def test_service_v3_policy_is_opt_in_and_shared_with_client():
+ from services.phase13.server import resolve_v3_policy
+ from app.phase13.compatibility_v3 import APPROVED_RUNTIMES
+ assert resolve_v3_policy() is None
+ assert resolve_v3_policy(use_builtins=True) is APPROVED_RUNTIMES
+ with pytest.raises(ValueError):resolve_v3_policy('unread.json',True)
