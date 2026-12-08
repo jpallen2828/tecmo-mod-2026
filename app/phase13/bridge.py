@@ -26,17 +26,18 @@ def validate_production_endpoint(url):
  if '.' not in host or parsed.query:raise ValueError('Invalid production service endpoint')
  return url
 
-def open_room(url,allow_local_insecure=False,ssl_context=None):
+def open_room(url,allow_local_insecure=False,ssl_context=None,no_proxy=False):
  validate_endpoint(url,allow_local_insecure)
  options={'compression':None,'max_size':MAX_MESSAGE,'max_queue':8,'write_limit':65536,'ping_interval':20,'ping_timeout':20,'open_timeout':10,'close_timeout':5}
  if ssl_context is not None:options['ssl']=ssl_context
+ if no_proxy:options['proxy']=None
  return connect(url,**options)
 
-async def connect_retry(url,allow_local_insecure=False,ssl_context=None,on_retry=None,deadline_seconds=110):
+async def connect_retry(url,allow_local_insecure=False,ssl_context=None,on_retry=None,deadline_seconds=110,no_proxy=False):
  validate_endpoint(url,allow_local_insecure)
  deadline=time.monotonic()+deadline_seconds;attempt=0
  while True:
-  try:return await open_room(url,allow_local_insecure,ssl_context)
+  try:return await (open_room(url,allow_local_insecure,ssl_context,no_proxy=True) if no_proxy else open_room(url,allow_local_insecure,ssl_context))
   except ssl.SSLError:raise
   except InvalidStatus as exc:
    if exc.response.status_code not in (502,503,504):raise

@@ -10,7 +10,9 @@ The original tournament mode is available from the play menu. The launcher is a 
 
 ## Online multiplayer
 
-Open **Online Multiplayer**. The host creates a game and shares the friend code; the other player selects **Join Friend** and enters or pastes it. A valid complete code starts the connection automatically. Both select different teams and their playbooks, then mark ready. No server address or account is needed. Windows and Mac players need the matching 1.5 release. The free service may take about a minute to wake; CPU and local play remain available if it is offline.
+Open **Online Multiplayer**. The host creates a game and shares the friend code; the other player selects **Join Friend** and enters or pastes it. A valid complete code starts the connection automatically. Both select different teams and their playbooks, then mark ready. No server address or account is needed. Internet games require compatible v3 builds. The free service may take about a minute to wake; CPU and local play remain available if it is offline.
+
+For two devices on the same home network, choose **Host LAN Game** on one and **Join LAN Game** on the other. Copy and share the LAN code privately; joining starts when the complete code is pasted. LAN mode uses a direct encrypted connection and does not route the game through the internet room service. Both players need a LAN-capable version. Ethernet and Wi-Fi can work together when the router permits devices on those connections to communicate. If Windows asks about firewall access, allow the app on the private network. Guest Wi-Fi or client isolation may prevent a connection.
 
 ## Playbooks
 

@@ -35,7 +35,7 @@ class Room:
  lock:asyncio.Lock=field(default_factory=asyncio.Lock)
 
 class RoomServer:
- def __init__(self,transport_delay=0,transport_jitter=0,managed_proxy=False,v3_approved=None):self.rooms={};self.attempts={};self.connections={};self.active=0;self.managed_proxy=managed_proxy;self.lock=asyncio.Lock();self.transport_delay=transport_delay;self.transport_jitter=transport_jitter;self.random=random.Random(0);self.v3_approved=v3_approved or {}
+ def __init__(self,transport_delay=0,transport_jitter=0,managed_proxy=False,v3_approved=None,local_host_only=False):self.rooms={};self.attempts={};self.connections={};self.active=0;self.managed_proxy=managed_proxy;self.local_host_only=local_host_only;self.lock=asyncio.Lock();self.transport_delay=transport_delay;self.transport_jitter=transport_jitter;self.random=random.Random(0);self.v3_approved=v3_approved or {}
  async def send(self,ws,obj):await asyncio.wait_for(ws.send(canonical(obj)),5)
  def state(self,room):
   both=len(room.identities)==2
@@ -74,6 +74,7 @@ class RoomServer:
    request=parse_control(await asyncio.wait_for(ws.recv(),10))
    valid_protocols={PROTOCOL}|({PROTOCOL_V3} if self.v3_approved else set())
    if set(request)=={'type','protocol'} and request['type']=='create' and isinstance(request['protocol'],str) and request['protocol'] in valid_protocols:
+    if self.local_host_only and not ipaddress.ip_address(ws.remote_address[0]).is_loopback:raise ValueError('Only the local host can create a LAN room')
     async with self.lock:
      if len(self.rooms)>=MAX_ROOMS:raise ValueError('Room service is at capacity')
      code=friend_code()

@@ -15,9 +15,9 @@ class OnlineCoordinator:
   self.headless=headless;self.ipc_peer=None;self.ipc_lock=None;self.v3_approved=APPROVED_RUNTIMES if v3_approved is None else v3_approved
   self.session=GameSession(lockfile=home/'game-session.lock');self.loop=None;self.room=None;self.task=None;self.state=None;self.match=None;self.sent_identity=None;self.sent_prepared=None;self.closed=False;self.want_ready=False;self.confirmed_ready=False
  def emit(self,kind,**data):self.notify(kind,data)
- def start(self,url,role,invite,team,book):
+ def start(self,url,role,invite,team,book,lan=False):
   def run():
-   try:asyncio.run(self._run(url,role,invite,team,book))
+   try:asyncio.run(self._run(url,role,invite,team,book,lan))
    except asyncio.CancelledError:pass
    except Exception as exc:self.emit('error',message=str(exc))
    finally:self.emit('finished')
@@ -50,19 +50,31 @@ class OnlineCoordinator:
   async with self.ipc_lock:
    writer.write((command+'\n').encode('ascii'));await writer.drain()
    return (await asyncio.wait_for(reader.readline(),10)).decode('ascii').strip()
- async def _run(self,url,role,invite,team,book):
+ async def _run(self,url,role,invite,team,book,lan=False):
   self.loop=asyncio.get_running_loop();self.task=asyncio.current_task()
   if self.closed:return
   self.emit('status',message='Connecting…')
-  local=url.startswith('ws://127.0.0.1') or url.startswith('ws://localhost') or url.startswith('ws://[::1]')
   retry=lambda message:self.emit('status',message=message)
   from .compatibility_v3 import PROTOCOL_V3
   protocol=self.manifest.get('online_protocol')
   if protocol==PROTOCOL_V3 and not self.v3_approved:raise ValueError('No approved v3 emulator runtimes configured')
   opts={'protocol':PROTOCOL_V3,'approved':self.v3_approved} if protocol==PROTOCOL_V3 else {}
-  self.room=await (RoomClient.host(url,local,on_retry=retry,**opts) if role=='host' else RoomClient.join(url,invite,local,on_retry=retry,**opts))
+  lan_server=None;lan_info=None
   try:
-   self.emit('room',role=role,invite=self.room.invite if role=='host' else None)
+   if lan:
+    from .lan import start_lan_server,parse_lan_invite,client_context,LanInvite
+    if protocol!=PROTOCOL_V3:raise ValueError('LAN play requires the current game version')
+    if role=='host':
+     lan_server,address,port,secret,context=await start_lan_server(self.home,self.v3_approved)
+     url=f'wss://127.0.0.1:{port}/';lan_info=(address,port,secret)
+    else:
+     ticket=parse_lan_invite(invite);url=f'wss://{ticket.address}:{ticket.port}/';context=client_context(ticket.secret,ticket.address);invite=ticket.room
+    opts['ssl_context']=context;opts['no_proxy']=True
+   local=url.startswith('ws://127.0.0.1') or url.startswith('ws://localhost') or url.startswith('ws://[::1]')
+   self.room=await (RoomClient.host(url,local,on_retry=retry,**opts) if role=='host' else RoomClient.join(url,invite,local,on_retry=retry,**opts))
+   room_invite=self.room.invite if role=='host' else None
+   if lan_info:room_invite=LanInvite(*lan_info,room_invite).encode()
+   self.emit('room',role=role,invite=room_invite)
    await self.room.selection(team,book)
    while True:
     state=await self.room.receive()
@@ -96,6 +108,7 @@ class OnlineCoordinator:
   finally:
    self.closed=True
    if self.room:await self.room.close()
+   if lan_server is not None:lan_server.close();await lan_server.wait_closed()
  async def _play(self,role,invite,match):
   self.emit('status',message='Synchronizing game…')
   ws=self.room.ws;rom,script,config,_=match

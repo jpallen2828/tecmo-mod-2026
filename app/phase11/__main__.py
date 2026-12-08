@@ -55,7 +55,7 @@ emu.addEventCallback(graphics,emu.eventType.endFrame)
     if values[0]==values[1]:raise RuntimeError('Graphics pack did not affect the match gameplay frame')
     return {'disabled_checksum':values[0],'enabled_checksum':values[1]}
 
-def selftest(home,bundle,manifest,base=None,skip_online=False):
+def selftest(home,bundle,manifest,base=None,skip_online=False,lan=False):
     import tkinter
     tcl_version=tkinter.Tcl().eval('info patchlevel')
     frontend=manifest.get('frontend_assets',{})
@@ -99,19 +99,19 @@ def selftest(home,bundle,manifest,base=None,skip_online=False):
         if sys.platform=='win32' and not tcl_version.startswith('8.6.'):raise RuntimeError('Bundled Tcl runtime is unavailable')
         import asyncio
         from app.phase13.selftest import selftest_online
-        phase13=asyncio.run(selftest_online(home,bundle,manifest,base))
+        phase13=asyncio.run(selftest_online(home,bundle,manifest,base,lan=lan))
     return {'frontend_assets_verified':len(frontend),'tcl_version':tcl_version,'phase13':phase13,'phase12':phase12,'status':'passed','application_version':APP_VERSION,'game_version':GAME_VERSION,'rom_sha256':digest(rom.read_bytes()),
             'emulator_exit':r.returncode,'graphics_frame_checksums':graphics,'profile':str(home)}
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--self-test',action='store_true');parser.add_argument('--skip-online',action='store_true',help='Skip the network portion of the headless self-test');parser.add_argument('--home',type=Path);parser.add_argument('--result',type=Path);parser.add_argument('--base',type=Path)
+    parser=argparse.ArgumentParser();parser.add_argument('--self-test',action='store_true');parser.add_argument('--skip-online',action='store_true',help='Skip the network portion of the headless self-test');parser.add_argument('--self-test-lan',action='store_true',help='Use LAN transport for the headless online self-test');parser.add_argument('--home',type=Path);parser.add_argument('--result',type=Path);parser.add_argument('--base',type=Path)
     args=parser.parse_args();resources=resource_root()
     manifest=json.loads((resources/'version-manifest.json').read_text(encoding='utf8'));bundle=resources/'private-payload.zip'
     # A staging runtime may share the executable hash while differing in its
     # native libraries. Never let it replace the installed app's runtime.
     home=args.home or (app_home()/'local-netplay-staging' if manifest.get('local_staging_only') is True else app_home())
     if args.self_test:
-        try:result=selftest(home,bundle,manifest,args.base,skip_online=args.skip_online)
+        try:result=selftest(home,bundle,manifest,args.base,skip_online=args.skip_online,lan=args.self_test_lan)
         except Exception as exc:
             result={'status':'failed','error':str(exc)}
             if args.result:args.result.parent.mkdir(parents=True,exist_ok=True);args.result.write_text(json.dumps(result,indent=2)+'\n')

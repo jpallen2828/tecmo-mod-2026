@@ -204,11 +204,11 @@ class Application:
         self.modal=False;self.clear();self.selected=0;self.back_action=self.render_main
         frame=tk.Frame(self.root,bg=NAVY);frame.pack(fill='both',expand=True,padx=60,pady=30)
         self.label(frame,'ONLINE MULTIPLAYER',23,weight='bold').pack(pady=15)
-        for text,callback in (('HOST GAME',lambda:self.render_online('host')),('JOIN FRIEND',lambda:self.render_online('guest')),('BACK',self.render_main)):
+        for text,callback in (('HOST GAME',lambda:self.render_online('host')),('JOIN FRIEND',lambda:self.render_online('guest')),('HOST LAN GAME',lambda:self.render_online('host',lan=True)),('JOIN LAN GAME',lambda:self.render_online('guest',lan=True)),('BACK',self.render_main)):
             button=self.button(frame,text,callback);button.pack(fill='x',pady=5);self.menu_buttons.append(button)
         self.highlight()
 
-    def render_online(self,role='guest'):
+    def render_online(self,role='guest',lan=False):
         from app.phase12.playbooks import BOOKS,TEAMS
         from app.phase12.defaults import DEFAULTS
         import zipfile
@@ -232,17 +232,21 @@ class Application:
             canvas.bind('<Configure>',lambda e:canvas.itemconfigure(window,width=e.width))
         else:
             f=tk.Frame(self.root,bg=NAVY);f.pack(fill='both',expand=True,padx=45,pady=15)
-        self.label(f,'ONLINE MULTIPLAYER',23,weight='bold').pack(anchor='w')
+        self.label(f,'LAN MULTIPLAYER' if lan else 'ONLINE MULTIPLAYER',23,weight='bold').pack(anchor='w')
         endpoint=self.manifest.get('online_endpoint')
-        invite=tk.StringVar();team=tk.StringVar(value='DEN' if role=='host' else 'JAX');book=tk.StringVar();status=tk.StringVar(value='Connecting to online services...' if role=='host' else 'Enter your friend code.')
+        invite=tk.StringVar();team=tk.StringVar(value='DEN' if role=='host' else 'JAX');book=tk.StringVar();status=tk.StringVar(value=('Starting LAN lobby...' if lan else 'Connecting to online services...') if role=='host' else ('Enter the LAN code.' if lan else 'Enter your friend code.'))
         opponent=tk.StringVar(value='Opponent: waiting');invite_label=tk.StringVar(value='Friend code: —');personnel=tk.StringVar();online_offense=tk.StringVar();online_defense=tk.StringVar();friend_offense=tk.StringVar();friend_defense=tk.StringVar()
         if role=='guest':
-            self.label(f,'FRIEND CODE',10,MUTED).pack(anchor='w',pady=(6,0))
+            self.label(f,'LAN CODE' if lan else 'FRIEND CODE',10,MUTED).pack(anchor='w',pady=(6,0))
             entry=tk.Entry(f,textvariable=invite,font=('Segoe UI',15),bg=PANEL,fg=WHITE,insertbackground=WHITE);entry.pack(fill='x')
             def paste_code(event=None):
                 try:
-                    from app.phase14.model import clipboard_friend_code
-                    value=clipboard_friend_code(self.root.clipboard_get())
+                    if lan:
+                        from app.phase13.lan import parse_lan_invite
+                        value=parse_lan_invite(self.root.clipboard_get()).encode()
+                    else:
+                        from app.phase14.model import clipboard_friend_code
+                        value=clipboard_friend_code(self.root.clipboard_get())
                     if value:invite.set(value)
                 except (tk.TclError,ValueError):pass
             entry.bind('<Button-1>',paste_code)
@@ -293,7 +297,7 @@ class Application:
         else:
             self.label(f,'',10,MUTED,textvariable=personnel,wraplength=820,justify='left').pack(anchor='w',pady=(4,0))
             self.label(f,'',10,MUTED,textvariable=opponent).pack(anchor='w',pady=(3,0))
-        self.label(f,'',10,ORANGE,textvariable=invite_label).pack(anchor='w')
+        self.label(f,'',10,ORANGE,textvariable=invite_label,wraplength=900,justify='left').pack(anchor='w')
         self.label(f,'',10,ORANGE,textvariable=status,wraplength=820,justify='left').pack(anchor='w',pady=5)
         if sys.platform!='darwin':row=tk.Frame(f,bg=NAVY);row.pack(fill='x',pady=4)
         state={'controller':None,'connecting':False,'role':None,'latest':None,'generation':object(),'playing':False,'connected':False,'invite':None,'team_touched':False,'last_error':None};generation=state['generation']
@@ -330,7 +334,7 @@ class Application:
             ctl.submit('ready',not latest['ready'].get(state['role'],False))
         def copy_code():
             if state['invite']:
-                self.root.clipboard_clear();self.root.clipboard_append(state['invite']);status.set('Friend code copied.')
+                self.root.clipboard_clear();self.root.clipboard_append(state['invite']);status.set('LAN code copied.' if lan else 'Friend code copied.')
         def back():
             state['generation']=None
             if state['controller']:
@@ -341,7 +345,7 @@ class Application:
             if kind=='status':status.set(data['message'])
             elif kind=='room':
                 state['connected']=True;state['role']=data['role'];state['invite']=data.get('invite')
-                if state['invite']:invite_label.set('Friend code: '+state['invite'])
+                if state['invite']:invite_label.set(('LAN code: ' if lan else 'Friend code: ')+state['invite'])
                 status.set('Waiting for your friend...');host_button.configure(state='disabled');join_button.configure(state='disabled')
             elif kind=='selection_rejected':
                 status.set(data['message'])
@@ -372,7 +376,7 @@ class Application:
                 state['playing']=True;status.set('Connected. Game in progress.');self.root.withdraw()
             elif kind=='error':
                 from app.phase14.model import friendly_online_error
-                state['last_error']=friendly_online_error(data['message']);status.set(state['last_error'])
+                state['last_error']=('LAN connection failed. Check that both devices share the same network and allow Tecmo Mod on your private network.' if lan else friendly_online_error(data['message']));status.set(state['last_error'])
             elif kind=='finished':
                 self.online_controller=None
                 self._online_opponent_team=None;self.highlight();friend_offense.set('');friend_defense.set('');opponent.set('Opponent: waiting')
@@ -385,14 +389,18 @@ class Application:
             if state['controller'] or state['connecting']:return
             address=endpoint
             try:
-                if not address:raise ValueError('Online service is temporarily unavailable. Please try again later.')
-                if self.manifest.get('local_staging_only'):
+                if lan:
+                    if role=='guest':
+                        from app.phase13.lan import parse_lan_invite
+                        parse_lan_invite(invite.get())
+                elif not address:raise ValueError('Online service is temporarily unavailable. Please try again later.')
+                elif self.manifest.get('local_staging_only'):
                     from app.phase13.local_staging import validate_local_staging
                     validate_local_staging(self.manifest)
                 else:
                     from app.phase13.bridge import validate_production_endpoint
                     validate_production_endpoint(address)
-                if role=='guest':
+                if role=='guest' and not lan:
                     from app.phase13.protocol import validate_token
                     validate_token(invite.get())
             except ValueError as exc:messagebox.showerror('Online multiplayer',str(exc));return
@@ -414,7 +422,9 @@ class Application:
                     ctl=OnlineCoordinator(self.home,result,self.manifest,self.settings,notify,v3_approved=staging_policy)
                     def launch():
                         if state['generation'] is not generation:return
-                        state['controller']=ctl;self.online_controller=ctl;state['role']=role;ctl.start(address,role,entered_invite,team.get(),choice())
+                        state['controller']=ctl;self.online_controller=ctl;state['role']=role
+                        if lan:ctl.start(address,role,entered_invite,team.get(),choice(),lan=True)
+                        else:ctl.start(address,role,entered_invite,team.get(),choice())
                     self.root.after(0,launch)
                 except Exception as exc:
                     message=str(exc);self.root.after(0,lambda:update('error',{'message':message}));self.root.after(0,lambda:update('finished',{}))
@@ -424,17 +434,24 @@ class Application:
         join_button=self.button(row,'JOIN GAME',lambda:begin('guest'));join_button.configure(font=('Segoe UI',10,'bold'),pady=5)
         if role=='guest':join_button.pack(side='left',padx=3)
         ready_button=self.button(row,'READY',ready);ready_button.configure(font=('Segoe UI',10,'bold'),pady=5,state='disabled');ready_button.pack(side='left',padx=3)
-        copy_button=self.button(row,'COPY FRIEND CODE',copy_code);copy_button.configure(font=('Segoe UI',10,'bold'),pady=5)
+        copy_button=self.button(row,'COPY LAN CODE' if lan else 'COPY FRIEND CODE',copy_code);copy_button.configure(font=('Segoe UI',10,'bold'),pady=5)
         if role=='host':copy_button.pack(side='left',padx=3)
         back_button=self.button(row,'BACK',back);back_button.pack(side='left',padx=3)
         self.menu_buttons.extend(([host_button,copy_button] if role=='host' else [join_button])+[ready_button,back_button]);self.highlight()
         if role=='guest':
             def auto_join(*_):
-                from app.phase14.model import clipboard_friend_code
-                if state['generation'] is generation and not state['connecting'] and not state['controller'] and clipboard_friend_code(invite.get()):begin('guest')
+                if state['generation'] is not generation or state['connecting'] or state['controller']:return
+                if lan:
+                    from app.phase13.lan import parse_lan_invite
+                    try:parse_lan_invite(invite.get())
+                    except ValueError:return
+                else:
+                    from app.phase14.model import clipboard_friend_code
+                    if not clipboard_friend_code(invite.get()):return
+                begin('guest')
             invite.trace_add('write',auto_join)
-        if role=='host' and endpoint:self.root.after(0,lambda:begin('host'))
-        elif not endpoint:status.set('Online service is temporarily unavailable. Please try again later.')
+        if role=='host' and (endpoint or lan):self.root.after(0,lambda:begin('host'))
+        elif not endpoint and not lan:status.set('Online service is temporarily unavailable. Please try again later.')
 
 
     def render_settings(self):

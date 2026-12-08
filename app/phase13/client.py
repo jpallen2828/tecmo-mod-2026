@@ -8,8 +8,8 @@ from .compatibility_v3 import PROTOCOL_V3,validate_v3
 class RoomClient:
  def __init__(self,ws,role,invite=None,protocol=PROTOCOL,approved=None):self.ws=ws;self.role=role;self.invite=invite;self.locked=False;self.protocol=protocol;self.approved=approved or {}
  @classmethod
- async def host(cls,url,allow_local_insecure=False,ssl_context=None,on_retry=None,protocol=PROTOCOL,approved=None):
-  ws=await connect_retry(url,allow_local_insecure,ssl_context,on_retry)
+ async def host(cls,url,allow_local_insecure=False,ssl_context=None,on_retry=None,protocol=PROTOCOL,approved=None,no_proxy=False):
+  ws=await (connect_retry(url,allow_local_insecure,ssl_context,on_retry,deadline_seconds=15,no_proxy=True) if no_proxy else connect_retry(url,allow_local_insecure,ssl_context,on_retry))
   try:
    if protocol not in (PROTOCOL,PROTOCOL_V3):raise ValueError('Unsupported protocol')
    await ws.send(canonical({'type':'create','protocol':protocol}));reply=parse_control(await ws.recv())
@@ -18,8 +18,8 @@ class RoomClient:
    return cls(ws,'host',validate_token(reply['invite']),protocol,approved)
   except BaseException:await ws.close();raise
  @classmethod
- async def join(cls,url,invite,allow_local_insecure=False,ssl_context=None,on_retry=None,protocol=PROTOCOL,approved=None):
-  invite=validate_token(invite);ws=await connect_retry(url,allow_local_insecure,ssl_context,on_retry)
+ async def join(cls,url,invite,allow_local_insecure=False,ssl_context=None,on_retry=None,protocol=PROTOCOL,approved=None,no_proxy=False):
+  invite=validate_token(invite);ws=await (connect_retry(url,allow_local_insecure,ssl_context,on_retry,deadline_seconds=15,no_proxy=True) if no_proxy else connect_retry(url,allow_local_insecure,ssl_context,on_retry))
   try:
    if protocol not in (PROTOCOL,PROTOCOL_V3):raise ValueError('Unsupported protocol')
    await ws.send(canonical({'type':'join','protocol':protocol,'invite':invite}));reply=parse_control(await ws.recv())

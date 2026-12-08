@@ -4,6 +4,7 @@ Publishing and service rollout are separate steps. Never commit the payload.
 """
 import argparse
 import hashlib
+import importlib.metadata
 import json
 import os
 from pathlib import Path
@@ -58,6 +59,14 @@ def main():
         cmd+=['--icon',str(inputs/'app.icns'),'--osx-bundle-identifier','com.tecmomod.tecmo2026']
     for item in ('emblem-512.png','helmets','plays','sounds'):
         cmd+=['--add-data',str(ui/item)+sep+('phase14' if item.endswith('.png') else 'phase14/'+item)]
+    # LAN encryption adds these runtime dependencies; include their notices in
+    # the standalone package without relying on files in the builder's home.
+    for package in ('cryptography','cffi','pycparser'):
+        dist=importlib.metadata.distribution(package)
+        files=[item for item in (dist.files or ()) if 'licenses' in item.parts and item.name.upper().startswith(('LICENSE','COPYING','AUTHORS'))]
+        if not files:raise ValueError('Missing dependency license: '+package)
+        for item in files:cmd+=['--add-data',str(dist.locate_file(item))+sep+'licenses/lan/'+package]
+    cmd+=['--add-data',str(ROOT/'licenses/lan/NOTICE.md')+sep+'licenses/lan']
     cmd.append(str(ROOT/'scripts/phase11_entry.py'));subprocess.run(cmd,cwd=ROOT,check=True)
     if platform=='windows-x64':
         artifact=out/'dist'/(name+'.exe')

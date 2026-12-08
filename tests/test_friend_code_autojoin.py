@@ -88,3 +88,42 @@ def test_valid_auto_paste_joins_once_and_invalid_input_does_not_join(tmp_path):
         assert len(DeferredThread.instances)==1
         DeferredThread.instances[0].target()
         controller.start.assert_called_once_with('wss://rooms.example.org/','guest','ABCD-EFGH-JKLM-NPQR','JAX',DEFAULTS['JAX'])
+
+
+def test_lan_invite_auto_paste_starts_only_lan_connection(tmp_path):
+    from app.phase13.lan import LanInvite
+    from app.phase13.protocol import token
+    roles=set(DEFENSE+OFFENSE_STANDARD+OFFENSE_DUAL_RB)
+    roster={'entries':[{'team':team,'role':role,'player':team+' '+role} for team in ('DEN','JAX') for role in roles]}
+    raw=json.dumps(roster).encode();bundle=tmp_path/'payload.zip';name='runtime/phase12/approved-264.json'
+    with zipfile.ZipFile(bundle,'w') as z:z.writestr(name,raw)
+    code=LanInvite('192.168.1.25',50000,token(),'ABCD-EFGH-JKLM-NPQR').encode()
+    class App:
+        def __init__(self):
+            self.root=Root(code);self.home=tmp_path;self.bundle=bundle
+            self.manifest={'files':{name:digest(raw)},'online_endpoint':'wss://rooms.example.org/'}
+            self.settings={};self.menu_buttons=[];self.selected=0;self.buttons={}
+        def clear(self):self.menu_buttons=[]
+        def label(self,*args,**kwargs):return Widget()
+        def button(self,parent,text,callback):
+            result=Widget(command=callback);self.buttons[text]=result;return result
+        def highlight(self):pass
+        def render_main(self):pass
+    class DeferredThread:
+        instances=[]
+        def __init__(self,target,daemon):self.target=target;self.instances.append(self)
+        def start(self):pass
+    app=App();controller=Mock()
+    with patch('app.phase11.ui.tk.Frame',Widget),patch('app.phase11.ui.tk.Entry',Entry), \
+         patch('app.phase11.ui.tk.Canvas',Widget),patch('app.phase11.ui.ttk.Scrollbar',Widget), \
+         patch('app.phase11.ui.tk.StringVar',Var),patch('app.phase11.ui.ttk.Combobox',Combo), \
+         patch('app.phase11.ui.threading.Thread',DeferredThread), \
+         patch('app.phase11.ui.prepare',return_value=('exe','rom','runtime')), \
+         patch('app.phase13.coordinator.OnlineCoordinator',return_value=controller):
+        DeferredThread.instances=[];Application.render_online(app,'guest',lan=True)
+        invite=Entry.last.attrs['textvariable'];invite.set('invalid');assert not DeferredThread.instances
+        Entry.last.handlers['<Button-1>']();assert invite.get()==code
+        assert len(DeferredThread.instances)==1
+        app.buttons['JOIN GAME'].invoke();assert len(DeferredThread.instances)==1
+        DeferredThread.instances[0].target()
+        controller.start.assert_called_once_with('wss://rooms.example.org/','guest',code,'JAX',DEFAULTS['JAX'],lan=True)

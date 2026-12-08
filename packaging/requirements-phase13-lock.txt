@@ -1,9 +1,12 @@
 altgraph==0.17.5
+cffi==2.0.0
+cryptography==50.0.0
 packaging==26.4
 pefile==2024.8.26
 pillow==12.2.0
 pyinstaller==6.21.0
 pyinstaller-hooks-contrib==2026.10
+pycparser==3.0
 pywin32-ctypes==0.2.3
 setuptools==84.2.1
 websockets==15.0.1

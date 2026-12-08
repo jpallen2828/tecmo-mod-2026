@@ -11,7 +11,7 @@ import sys
 import tempfile
 import zipfile
 
-APP_VERSION='1.5.1'
+APP_VERSION='1.6.0'
 GAME_VERSION='2026-playbooks-1'
 BASE_SHA='9ca84d709f96fa50ceaa4b3bdc36ff63f7d711c31a596937c8c70797a8df729f'
 ROM_SHA='8e2690bab1ab63152ed187be02a16e74f2d82a95ed3ba692b98d3347ac4df971'
