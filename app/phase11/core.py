@@ -11,7 +11,7 @@ import sys
 import tempfile
 import zipfile
 
-APP_VERSION='1.5.0'
+APP_VERSION='1.5.1'
 GAME_VERSION='2026-playbooks-1'
 BASE_SHA='9ca84d709f96fa50ceaa4b3bdc36ff63f7d711c31a596937c8c70797a8df729f'
 ROM_SHA='8e2690bab1ab63152ed187be02a16e74f2d82a95ed3ba692b98d3347ac4df971'
@@ -72,6 +72,10 @@ def runtime_for_manifest(home:Path,manifest:dict)->Path:
         # native core differs. Isolate every v3 runtime by its full inventory.
         from app.phase13.compatibility_v3 import runtime_identity
         identity=runtime_identity(manifest['runtime_inventory'])
+        if manifest.get('runtime_platform')=='windows-x64':
+            # Upgrade away from the shared v1.5 runtime, which a still-running
+            # controller setup process may have loaded with a different DLL.
+            identity=digest(('isolated-windows-runtime-v1:'+identity).encode('ascii'))
     if not isinstance(identity,str) or len(identity)!=64 or any(c not in '0123456789abcdef' for c in identity):
         raise ResourceError('Invalid emulator identity')
     return home/'runtime'/('mesen-2.2.1-'+identity)
@@ -404,7 +408,7 @@ def unlock_session_file(file,platform=None):
 
 class GameSession:
     def __init__(self,popen=subprocess.Popen,lockfile:Path|None=None):
-        self.process=None;self._popen=popen;self.lockfile=lockfile;self._lock=None;self._runtime=None;self._job=None
+        self.process=None;self._popen=popen;self.lockfile=lockfile;self._lock=None;self._runtime=None;self._controller_runtime=None;self._job=None
     def _acquire(self):
         if self.lockfile is None:return
         self.lockfile.parent.mkdir(parents=True,exist_ok=True)
@@ -428,16 +432,27 @@ class GameSession:
         try:
             restore_session_preferences(runtime)
             translate_settings(runtime,settings)
-            if configure:ensure_controller_setup_shortcuts(runtime)
             self._runtime=runtime
             if script is not None or online_config is not None:isolate_session_states(runtime,(script.parent if script is not None else rom.parent)/'states')
             setup_exe=runtime/'MesenControllerSetup.exe'
             selected_exe=setup_exe if configure and setup_exe.is_file() else exe
-            self.process=self._popen(command(selected_exe,rom,settings,configure,script,online_config,headless),cwd=str(runtime))
+            launch_runtime=runtime
+            if configure and setup_exe.is_file():
+                # Controller setup embeds a different MesenCore.dll. Give it a
+                # separate portable home so it cannot replace the game core.
+                launch_runtime=runtime/'controller-setup';launch_runtime.mkdir(parents=True,exist_ok=True)
+                selected_exe=launch_runtime/setup_exe.name
+                setup_bytes=setup_exe.read_bytes()
+                if not selected_exe.is_file() or digest(selected_exe.read_bytes())!=digest(setup_bytes):atomic_write(selected_exe,setup_bytes)
+                migrate_runtime_settings(runtime,launch_runtime)
+                self._controller_runtime=launch_runtime
+            if configure:ensure_controller_setup_shortcuts(launch_runtime)
+            self.process=self._popen(command(selected_exe,rom,settings,configure,script,online_config,headless),cwd=str(launch_runtime))
             from . import winjob
             self._job=winjob.attach(self.process)
         except Exception as exc:
             if self._runtime is not None:restore_session_preferences(self._runtime);self._runtime=None
+            self._controller_runtime=None
             self._release()
             if isinstance(exc,OSError):raise ResourceError(f'Could not start MesenCE: {exc}') from exc
             raise
@@ -446,7 +461,10 @@ class GameSession:
         value=None if self.process is None else self.process.poll()
         if value is not None:
             runtime=self._runtime;self._runtime=None
+            controller_runtime=self._controller_runtime;self._controller_runtime=None
             try:
+                if value==42 and runtime is not None and controller_runtime is not None:
+                    migrate_runtime_settings(controller_runtime,runtime)
                 if runtime is not None:restore_session_preferences(runtime)
             finally:
                 self._release()

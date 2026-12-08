@@ -77,3 +77,27 @@ def test_new_runtime_can_reuse_more_recent_staging_controller_mapping(tmp_path):
     assert result['Nes']['Port1']['Mapping1']==mapping
     assert result['Nes']['Region']=='NTSC' and result['Preferences']['SaveDataFolder']=='production'
     assert json.loads(a.read_text())==older and json.loads(b.read_text())==newer
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Windows file sharing semantics')
+def test_v3_upgrade_avoids_a_locked_core_in_the_old_runtime(tmp_path):
+    from app.phase13.compatibility_v3 import runtime_identity
+    home=tmp_path/'home';inventory={'Mesen.exe':core.digest(b'new emulator'),'MesenCore.dll':core.digest(b'correct core')}
+    old=home/'runtime'/('mesen-2.2.1-'+runtime_identity(inventory));old.mkdir(parents=True)
+    (old/'settings.json').write_text(json.dumps({'Nes':{'Port1':{'Mapping1':{'A':123}}},'Preferences':{}}))
+    (home/'runtime'/'current-runtime.json').write_text(json.dumps({'name':old.name}))
+    locked=old/'MesenCore.dll';locked.write_bytes(b'old controller core')
+    payload={'runtime/Mesen.exe':b'new emulator','runtime/MesenCore.dll':b'correct core','game/'+core.ROM_NAME:b'game'}
+    bundle=tmp_path/'payload.zip'
+    with zipfile.ZipFile(bundle,'w') as z:
+        for name,value in payload.items():z.writestr(name,value)
+    manifest={'files':{name:core.digest(value) for name,value in payload.items()},'payload_sha256':core.digest(bundle.read_bytes()),'emulator_sha256':inventory['Mesen.exe'],'profile':'private','online_protocol':'tecmo-online-v3','runtime_platform':'windows-x64','runtime_inventory':inventory}
+    kernel=ctypes.WinDLL('kernel32',use_last_error=True);kernel.CreateFileW.restype=ctypes.c_void_p
+    handle=kernel.CreateFileW(str(locked),0x80000000,1,None,3,0,None)
+    assert handle not in (None,ctypes.c_void_p(-1).value)
+    try:
+        with patch.object(core,'ROM_SHA',core.digest(b'game')):
+            _,_,runtime=core.prepare(home,bundle,manifest)
+        assert runtime!=old and (runtime/'MesenCore.dll').read_bytes()==b'correct core'
+        assert locked.read_bytes()==b'old controller core'
+        assert json.loads((runtime/'settings.json').read_text())['Nes']['Port1']['Mapping1']['A']==123
+    finally:kernel.CloseHandle(ctypes.c_void_p(handle))

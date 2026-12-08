@@ -79,3 +79,28 @@ def test_lobby_rosters_use_nine_offense_and_defense_lines_for_either_playbook():
         assert len(offense.splitlines()) == len(defense.splitlines()) == 9
         assert all(team + ' ' in line for line in offense.splitlines() + defense.splitlines())
         assert ('RB2  BUF RB2' in offense) == (book == 5)
+
+def test_controller_setup_has_its_own_core_and_copies_saved_input_back(tmp_path):
+    exe=tmp_path/'Mesen.exe';exe.write_bytes(b'game');setup=tmp_path/'MesenControllerSetup.exe';setup.write_bytes(b'setup');rom=tmp_path/'game.nes';rom.touch()
+    core=tmp_path/'MesenCore.dll';core.write_bytes(b'game core')
+    (tmp_path/'settings.json').write_text(json.dumps({'Nes':{'Port1':{'Mapping1':{'A':10}}},'Preferences':{}}))
+    child=Mock();child.poll.return_value=None;launch=Mock(return_value=child)
+    session=GameSession(launch);session.start(exe,rom,tmp_path,DEFAULTS,configure=True)
+    isolated=tmp_path/'controller-setup'
+    assert launch.call_args.args[0][0]==str(isolated/setup.name)
+    assert launch.call_args.kwargs['cwd']==str(isolated)
+    assert (isolated/setup.name).read_bytes()==b'setup'
+    settings=json.loads((isolated/'settings.json').read_text());settings['Nes']['Port1']['Mapping1']['A']=99
+    (isolated/'settings.json').write_text(json.dumps(settings));(isolated/'MesenCore.dll').write_bytes(b'controller core')
+    child.poll.return_value=42
+    assert session.poll()==42
+    assert json.loads((tmp_path/'settings.json').read_text())['Nes']['Port1']['Mapping1']['A']==99
+    assert core.read_bytes()==b'game core'
+
+def test_cancelled_controller_setup_does_not_copy_changes(tmp_path):
+    exe=tmp_path/'Mesen.exe';exe.touch();setup=tmp_path/'MesenControllerSetup.exe';setup.write_bytes(b'setup');rom=tmp_path/'game.nes';rom.touch()
+    (tmp_path/'settings.json').write_text(json.dumps({'Nes':{'Port1':{'Mapping1':{'A':10}}},'Preferences':{}}))
+    child=Mock();child.poll.return_value=None;session=GameSession(Mock(return_value=child));session.start(exe,rom,tmp_path,DEFAULTS,configure=True)
+    path=tmp_path/'controller-setup'/'settings.json';cfg=json.loads(path.read_text());cfg['Nes']['Port1']['Mapping1']['A']=99;path.write_text(json.dumps(cfg))
+    child.poll.return_value=0;session.poll()
+    assert json.loads((tmp_path/'settings.json').read_text())['Nes']['Port1']['Mapping1']['A']==10

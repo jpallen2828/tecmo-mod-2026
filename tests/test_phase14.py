@@ -217,7 +217,7 @@ class FirstRunControllerTests(unittest.TestCase):
    for p in (game,setup,rom):p.touch()
    child=Mock();child.poll.return_value=0;factory=Mock(return_value=child);session=GameSession(factory)
    session.start(game,rom,root,DEFAULTS,configure=True)
-   self.assertEqual(factory.call_args.args[0],[str(setup),'--tecmo-controller-setup'])
+   self.assertEqual(factory.call_args.args[0],[str(root/'controller-setup'/setup.name),'--tecmo-controller-setup'])
    session.start(game,rom,root,DEFAULTS)
    self.assertEqual(factory.call_args.args[0][0],str(game))
 
